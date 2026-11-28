@@ -205,8 +205,8 @@ pub const MAX_FIELD_TYPE_DEPTH: usize = 64;
 /// [`FieldType::from_json_value`]. A legal type at [`MAX_FIELD_TYPE_DEPTH`]
 /// costs at most a handful of JSON wrapper levels per `FieldType` level
 /// (worst case 4 for `TaggedUnion`), so any legal wire stays under ~257
-/// levels — the same budget [`crate::schema::field_type_serde`] already
-/// relies on for its content buffer. Deeper values are refused up front
+/// levels — the same budget `field_type_serde` already relies on for its
+/// content buffer. Deeper values are refused up front
 /// because `serde_json`'s consumption of an owned `Value` (deserialization
 /// recursion plus the recursive `Drop` of the consumed tree, upstream
 /// serde-rs/json#440) follows the input's depth and overflows the stack on
