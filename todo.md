@@ -14,7 +14,7 @@
 
 - [x] AUDIT-P3-4 [P3] CSV 公式注入面未中和（已修：commit `88a643a`——`formula_safe` 选项默认 true：`= / + / - / @ / Tab / CR / LF` 起始的单元格加 `'` 前缀，表头与数据行同等处理；`-` / `+` 后接数字（负数、科学计数法）保持原样；`formula_safe: false` 原样写出。含表头与数据行两条单测）
 
-- [ ] AUDIT-P3-5 [P3] `valid_component` 仍接受单个 `.`
+- [x] AUDIT-P3-5 [P3] `valid_component` 仍接受单个 `.`（已修：commit `cbe70d7`——`resolve_pinned` 入口加 `valid_component` 门：包名 `.`/`..` 与版本号 `.` 在路径拼接前直接 E1802，堵住 `..` 走出 registry 根目录的读穿面；单测覆盖 resolve/publish/remove/export_bundle/parse_spec 六入口）
 
 > 依据 docs/design.md + docs/requirements.md。每项可独立验收，完成即勾。
 
