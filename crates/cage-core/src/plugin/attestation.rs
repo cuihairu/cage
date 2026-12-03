@@ -1,7 +1,7 @@
 //! [`ValidationAttestation`] (review P2-4): the auditable record of what a
 //! validation ran on, under what environment, and with which plugins.
 //!
-//! The failure table of review §四.2 demands that a dependency or parameter
+//! The failure table of review §4.2 demands that a dependency or parameter
 //! change that alters a validation result stays traceable — "same config,
 //! different plugin environment, different results" must be attributable
 //! after the fact. The existing build `Manifest` keeps its structure; this
@@ -51,17 +51,17 @@ pub struct PluginAttestation {
     /// The plugin version declared by its author (empty when load failed).
     pub version: String,
     /// blake3 over the canonical options JSON the worker received — the
-    /// configuration digest (插件参数变化 → 验证结果记录变化).
+    /// configuration digest (changed options change the attested record).
     pub options_digest: String,
     /// blake3 over every file in the plugin directory, sorted by relative
-    /// path — the dependency lock (依赖锁定): a changed dependency, vendored
+    /// path — the dependency lock: a changed dependency, vendored
     /// code or `requirements.txt` changes this digest.
     pub content_digest: String,
     /// Whether the plugin completed, and what it reported.
     pub outcome: AttestationOutcome,
 }
 
-/// The validation environment fingerprint (验证环境指纹).
+/// The validation environment fingerprint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValidationEnvironment {
     /// cage-core version that ran the validation.

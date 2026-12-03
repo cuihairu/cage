@@ -1,7 +1,8 @@
-# Cage 完整示例工程 —— 一键跑通见 examples/run.sh
-# 六张表、五种源格式（CSV / YAML / JSON / XLSX / MsgPack）、六个 schema 文件
-# （合并加载），client profile 构建全部 14 个 target（json/csv/msgpack 数据
-# + proto/fbs 定义 + 8 种语言代码绑定 + JSON Schema）。
+# Full Cage example project -- run everything with examples/run.sh.
+# Six tables, five source formats (CSV / YAML / JSON / XLSX / MsgPack), six
+# schema files (loaded and merged); the client profile builds all 14 targets
+# (json/csv/msgpack data + proto/fbs definitions + code bindings in 8
+# languages + JSON Schema).
 output_dir = "build"
 schema_path = "schemas"
 
@@ -13,9 +14,11 @@ description = "角色成长 + 道具 + 关卡：Cage 端到端示例"
 [source_roots]
 main = "config"
 
-# Excel 元行约定（design §51）：默认 data 基线，仅 Skill.xlsx 用 marker_rows
-# 元行档——规则写在 Excel 的 ## 行里，schema（skill.yaml）与其核对，不一致
-# 报 E2208。其余 Excel（Quest.xlsx）完全按基线读取。
+# Excel meta-row convention (design section 51): the data baseline is the
+# default, only Skill.xlsx uses the marker_rows meta-row mode -- the rules live
+# in the ## rows of the Excel file, and the schema (skill.yaml) is checked
+# against them, reporting E2208 on a mismatch. Every other workbook
+# (Quest.xlsx) is read purely on the baseline.
 [source.excel]
 preset = "data"
 workbooks = { "Skill.xlsx" = "marker_rows" }
@@ -23,7 +26,7 @@ workbooks = { "Skill.xlsx" = "marker_rows" }
 [profiles.client]
 name = "client"
 description = "全量构建：3 个数据 target + 10 种定义/绑定 target + JSON Schema"
-# options 为可选内联表：namespace / package / enums_file 演示各 target 常用项
+# options is an optional inline table: namespace / package / enums_file show the common per-target items
 targets = [
   { format = "json",         output_dir = "build/client/json" },
   { format = "csv",          output_dir = "build/client/csv" },
@@ -50,6 +53,6 @@ targets = [
   { format = "csharp", output_dir = "build/server/cs", options = { namespace = "Game.Config.Server" } },
 ]
 
-# 本地注册表（run.sh 第 12 步发布并直推远端的源；产物目录，不入版本控制）
+# Local registry (the source that step 12 of run.sh publishes and pushes directly to the remote; an artifact directory, not under version control)
 [registry]
 path = "reg"

@@ -55,7 +55,7 @@ pub(crate) fn sanitize_go_ident(name: &str) -> String {
 /// Pascal-case each segment (first char uppercased, rest untouched —
 /// `player_id` → `PlayerId`, `ID` → `ID`, `drop-item` → `DropItem`). The
 /// result starts with an ASCII letter (`1st` → `X1st`) and is never empty
-/// (`列` → `X`). Go keywords are all-lowercase, so no keyword escaping is
+/// (a name of only non-ASCII chars → `X`). Go keywords are all-lowercase, so
 /// needed for exported names.
 pub(crate) fn go_ident(name: &str) -> String {
     let mut out = String::new();

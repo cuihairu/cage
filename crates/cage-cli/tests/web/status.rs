@@ -2,7 +2,7 @@
 
 use super::*;
 
-// ── U1：项目状态页与状态/构建 API ────────────────────────────────────
+// ── U1: project status page and status/build APIs ────────────────────
 
 #[test]
 fn web_serves_status_page_with_redirect_and_assets() {

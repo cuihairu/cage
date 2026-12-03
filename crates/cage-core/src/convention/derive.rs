@@ -4,7 +4,7 @@
 //! The mapping is a field-for-field copy: `ColumnMeta` already mirrors the
 //! Schema DSL fields (`type`, `enum`, `reference`, …), so there is no
 //! translation and no place for the two spellings to drift. Structural
-//! nesting (回流-5/6) is the one addition: `sub_columns` become a nested
+//! nesting (reflow-5/6) is the one addition: `sub_columns` become a nested
 //! `Object` (with `properties`), `multi_row` wraps that in an `Array` (with
 //! `items`), both keyed off the same sub-column declarations.
 //!

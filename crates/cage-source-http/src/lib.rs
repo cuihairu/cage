@@ -5,12 +5,12 @@
 //! (`.cage-cache/source/<cache_key>/<cache_key>.json`), and the cached
 //! file is parsed by the standard JSON adapter. The remote body follows
 //! the exact same shape rules as a local `.json` source —
-//! `{表名: 行数组}` / single object → `Root` / bare array → `Data` —
+//! `{table: row array}` / single object → `Root` / bare array → `Data` —
 //! and enters the same L0-L7 pipeline. The remote is a data source, not
 //! a trusted one: nothing skips validation.
 //!
 //! Conditional revalidation (design §45 — the document-level core of
-//! 增量拉取): the `ETag` / `Last-Modified` validators the server handed
+//! incremental fetch): the `ETag` / `Last-Modified` validators the server handed
 //! out with the last 200 are kept beside the cached bytes
 //! (`<cache_key>.meta.json`) and sent back as `If-None-Match` /
 //! `If-Modified-Since`; a 304 answer reuses the cached bytes and touches

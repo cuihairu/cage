@@ -1074,7 +1074,7 @@ fn test_normalize_map_field_values_deterministically() {
 
 #[test]
 fn test_coerce_object_to_tagged_union() {
-    // The Object → TaggedUnion branch (回流-6): the discriminant key selects a
+    // The Object → TaggedUnion branch (reflow-6): the discriminant key selects a
     // branch and every payload key is coerced per that branch's types.
     let tu = crate::schema::TaggedUnion {
         tag: "$type".to_string(),

@@ -1,4 +1,4 @@
-//! AI 助手（MCP）server — `cage mcp --stdio`.
+//! AI assistant (MCP) server -- `cage mcp --stdio`.
 //!
 //! Wraps the *existing* check / build / inspect pipelines as MCP tools so an
 //! AI client can drive the real compiler instead of guessing at its output:
@@ -25,7 +25,7 @@ use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 #[derive(Debug, Default)]
 pub(crate) struct CageMcpServer;
 
-// rmcp 的 `#[tool]` 宏要求方法带 `&self`，工具本身无状态。
+// rmcp's `#[tool]` macro requires methods to take `&self`; the tools themselves are stateless.
 #[allow(clippy::unused_self)]
 #[tool_router]
 impl CageMcpServer {
@@ -100,7 +100,7 @@ impl CageMcpServer {
     }
 }
 
-// `#[tool_handler]` 宏展开出 async trait impl，方法体没有 `.await`。
+// The `#[tool_handler]` macro expands to an async trait impl, and the body has no `.await`.
 #[allow(clippy::unused_async_trait_impl)]
 #[tool_handler(
     name = "cage",
@@ -138,7 +138,7 @@ pub(crate) fn serve_stdio() -> i32 {
     })
 }
 
-/// `cage mcp`（不带 --stdio）：打印工具清单，方便人先看有什么。
+/// `cage mcp` (without --stdio): print the tool list so humans can preview what is available.
 pub(crate) fn print_tools() -> i32 {
     println!("cage mcp —— AI 助手（MCP）server，stdio JSON-RPC");
     println!();

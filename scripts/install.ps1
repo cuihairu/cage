@@ -1,16 +1,17 @@
-# Cage 一键安装（Windows）：从滚动 nightly Release 匿名直链下载二进制
-# （不走 Actions artifacts、不带任何 token），校验 SHA256 后装入
-# %LOCALAPPDATA%\cage，并把该目录追加进用户级 PATH。Linux / macOS 用
-# install.sh。
+# Cage one-shot install (Windows): downloads the binary over an anonymous
+# direct link from the rolling nightly Release (no Actions artifacts, no
+# token of any kind), verifies SHA256 and installs it into
+# %LOCALAPPDATA%\cage, appending that directory to the user-level PATH.
+# Linux / macOS use install.sh.
 #
-# 用法（PowerShell）：
+# Usage (PowerShell):
 #   irm https://raw.githubusercontent.com/cuihairu/cage/main/scripts/install.ps1 | iex
-#   .\install.ps1                 # 装最新 nightly（默认把安装目录加进用户级 PATH）
-#   .\install.ps1 -NoPath         # 装完不写 PATH，只打印手动加入方法
-#   .\install.ps1 -Version v0.1.0 # 装指定 Release tag（需该 tag 的 Release 带对应平台资产）
-#   .\install.ps1 -Uninstall      # 卸载
+#   .\install.ps1                 # install the latest nightly (adds the install dir to the user PATH by default)
+#   .\install.ps1 -NoPath         # do not touch PATH, only print how to add it manually
+#   .\install.ps1 -Version v0.1.0 # install a given Release tag (that tag's Release must carry the platform asset)
+#   .\install.ps1 -Uninstall      # uninstall
 #
-# 依赖：PowerShell 5.1+（Windows 自带），无需管理员权限。
+# Requires: PowerShell 5.1+ (ships with Windows); no admin rights needed.
 
 param(
   [string]$Version = "nightly",
@@ -19,7 +20,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-# 旧版 PowerShell（5.1）默认可能未启用 TLS 1.2
+# Older PowerShell (5.1) may not have TLS 1.2 enabled by default
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 $Repo = if ($env:CAGE_REPO) { $env:CAGE_REPO } else { "cuihairu/cage" }
@@ -39,7 +40,7 @@ if ($Uninstall) {
   exit 0
 }
 
-# 平台与资产：仅 x86_64 试运行腿（ARM64 暂无资产）
+# Platform and assets: only the x86_64 trial leg (no assets for ARM64 yet)
 if ($env:PROCESSOR_ARCHITECTURE -notmatch "AMD64") {
   Write-Error "install.ps1: 仅提供 Windows x86_64 资产（当前架构：$env:PROCESSOR_ARCHITECTURE）"
   exit 1
@@ -50,7 +51,7 @@ $Tmp = Join-Path $env:TEMP ("cage-install-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $Tmp | Out-Null
 
 function Fetch([string]$Url, [string]$OutFile) {
-  # 匿名直链：不带任何 token，不经过 Actions artifacts
+  # Anonymous direct link: no token, no Actions artifacts
   Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
 }
 
@@ -59,7 +60,7 @@ try {
   Fetch "$BaseUrl/$Asset" (Join-Path $Tmp $Asset)
   Fetch "$BaseUrl/SHA256SUMS" (Join-Path $Tmp "SHA256SUMS")
 
-  # SHA256SUMS 行格式（sha256sum --tag）：SHA256 (asset) = <hex>
+  # SHA256SUMS line format (sha256sum --tag): SHA256 (asset) = <hex>
   $SumsPath = Join-Path $Tmp "SHA256SUMS"
   $Expected = $null
   foreach ($line in Get-Content $SumsPath) {
@@ -83,7 +84,8 @@ try {
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
   Move-Item (Join-Path $Tmp $ExeName) $ExePath -Force
 
-  # 用户级 PATH（无需管理员）：默认写入，-NoPath 关闭；已含则不重复追加。
+  # User-level PATH (no admin rights): written by default, disabled by
+  # -NoPath; if already present it is not appended again.
   if ($NoPath) {
     Write-Host ""
     Write-Host "注意：未把 $InstallDir 加入用户级 PATH（-NoPath）。手动加入："

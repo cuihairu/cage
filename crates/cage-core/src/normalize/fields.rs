@@ -4,7 +4,7 @@
 use crate::value::{TypedValue, Value};
 use indexmap::IndexMap;
 
-/// Fill absent-or-null fields with their schema default (回流-1).
+/// Fill absent-or-null fields with their schema default (reflow-1).
 ///
 /// Mirrors Luban's `#default`: a missing key **or** an Excel empty cell
 /// (which loads as `Value::Null`) both become the declared default, so a
@@ -42,7 +42,7 @@ pub fn fill_field_defaults(schema: &crate::schema::Schema, document: &mut crate:
     }
 }
 
-/// Split scalar table cells for fields with a `separator` (回流-3 / 回流-6,
+/// Split scalar table cells for fields with a `separator` (reflow-3 / reflow-6,
 /// Luban's `(list#sep=,)` and single-cell `sep="|"` polymorphism).
 ///
 /// Excel/CSV cells are scalars, so an `Array` field fed from a table source
@@ -251,7 +251,7 @@ pub fn coerce_to_type(value: &Value, target_type: &crate::schema::FieldType) -> 
             Some(Value::Object(result))
         }
 
-        // Tagged-union coercion (回流-6): the discriminant selects a branch,
+        // Tagged-union coercion (reflow-6): the discriminant selects a branch,
         // and every payload key is coerced per that branch (a key from
         // another branch makes the object uncoercible).
         (Value::Object(obj), crate::schema::FieldType::TaggedUnion(tu)) => {

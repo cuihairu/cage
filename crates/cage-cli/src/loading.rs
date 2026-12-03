@@ -71,7 +71,7 @@ pub(crate) fn load_project(root: &Path, no_cache: bool) -> Result<Project, Strin
 }
 
 /// `fill`: whether absent-or-null fields get their schema default
-/// (回流-1). Build / check / lsp / gen want the filled document; `migrate`
+/// (reflow-1). Build / check / lsp / gen want the filled document; `migrate`
 /// passes `false` — it transforms raw sources, and a from-schema default
 /// filling in before the step chain would shadow a to-schema `set_default`.
 pub(crate) fn load_project_impl(
@@ -88,9 +88,9 @@ pub(crate) fn load_project_impl(
 ///
 /// The web editor's draft-schema precheck (P0-3) needs exactly this seam:
 /// the draft the author is editing, loaded against the project's real data,
-/// so the precheck口径 equals what `cage check` runs after a save. Loading
+/// so the precheck criteria match what `cage check` runs after a save. Loading
 /// needs the schema twice — the convention-Excel drift cross-check and the
-/// default fill (回流-1) — and both run against the draft here, which is the
+/// default fill (reflow-1) — and both run against the draft here, which is the
 /// difference a save would make.
 pub(crate) fn load_project_with_schema(
     root: &Path,
@@ -117,8 +117,8 @@ pub(crate) fn load_project_with_schema(
             let entry = registry_entry(root, &config, rel)?;
             load_sources_from_entry(&entry)?
         } else if rel.starts_with("mysql:") || rel.starts_with("pg:") {
-            // Remote Source DB (S2, design §45): `mysql:<表|具名查询>` /
-            // `pg:<表|具名查询>` — static read-only whitelist (E1905) +
+            // Remote Source DB (S2, design §45): `mysql:<table|named query>` /
+            // `pg:<table|named query>` — static read-only whitelist (E1905) +
             // session read-only pin, DSN from env (E1904), row set
             // materialized through the same cache-and-parse path.
             cage_source_db::DbSourceAdapter::load(root, &config, rel, no_cache)?
@@ -173,7 +173,7 @@ pub(crate) fn load_project_with_schema(
         }
     }
 
-    // 回流-1: fields with a schema default fill absent-or-null (Excel empty
+    // reflow-1: fields with a schema default fill absent-or-null (Excel empty
     // cells load as null) so a typed field always carries its default.
     if fill {
         split_cell_arrays(&schema, &mut document);

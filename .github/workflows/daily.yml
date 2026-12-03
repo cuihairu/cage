@@ -1,10 +1,11 @@
-# Cage 每日构建——每日全量验证（Rust 测试 + release 构建 + 文档构建），
-# 捕捉工具链与依赖漂移；与 CI 门禁同规则但更全（含 release profile、API 文档）。
+# Cage daily build -- full daily validation (Rust tests + release build +
+# docs build) to catch toolchain and dependency drift; same rules as the CI
+# gate but broader (release profile, API docs).
 name: Daily Build
 
 on:
   schedule:
-    # UTC 02:37 = 北京时间 10:37，避开整点高峰
+    # UTC 02:37 = 10:37 Beijing time, off the on-the-hour peak
     - cron: '37 2 * * *'
   workflow_dispatch:
 
@@ -13,7 +14,7 @@ env:
   RUSTDOCFLAGS: -D warnings
 
 jobs:
-  # 探测是否包含 Rust 工作区（hashFiles 仅 step 级可用）
+  # Detect whether a Rust workspace is present (hashFiles is step-level only).
   detect:
     name: Detect changes
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
@@ -60,8 +61,9 @@ jobs:
       - name: Build docs
         run: npm run docs:build
 
-  # VSCode 扩展每日验证：依赖漂移（vsce / typescript / client 库）会
-  # 打坏打包或协议接线，这里跑全量扩展测试 + 打包。
+  # VSCode extension daily validation: dependency drift (vsce / typescript /
+  # client library) can break packaging or the protocol wiring; run the full
+  # extension tests plus packaging here.
   editor:
     name: VSCode extension (test + package)
     needs: detect

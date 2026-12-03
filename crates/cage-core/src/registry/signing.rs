@@ -6,7 +6,8 @@ use super::{fs, Deserialize, PathBuf, Serialize, E2106, E2107};
 use std::path::Path;
 
 // ---------------------------------------------------------------------------
-// Signed bundles (A6, design §47 留待实现期 → delivered): a detached ed25519
+// Signed bundles (A6, design §47 deferred to the implementation phase, now
+// delivered): a detached ed25519
 // signature over the bundle **file bytes**. The blake3 ledger is the
 // integrity anchor (the importer re-verifies it either way); the signature
 // adds non-repudiation — a consumer can prove which key produced a bundle.

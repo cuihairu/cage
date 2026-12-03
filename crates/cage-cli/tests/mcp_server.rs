@@ -1,7 +1,9 @@
-//! `cage mcp --stdio` 集成测试：起真 server，走一遍真实 MCP 会话——
-//! initialize → tools/list → 多个 tools/call（含一条故意写错的配置），
-//! 断言结构化错误带定位（file:line/row:col）与建议。客户端不引依赖：
-//! 直接按行读写 newline-delimited JSON-RPC。
+//! `cage mcp --stdio` integration test: spawns a real server and walks a
+//! real MCP session — initialize → tools/list → several tools/call calls
+//! (one against a deliberately broken configuration), asserting structured
+//! errors carry locations (file:line/row:col) and suggestions. The client
+//! pulls in no dependencies: it reads and writes newline-delimited JSON-RPC
+//! line by line.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -34,7 +36,8 @@ impl McpClient {
         }
     }
 
-    /// 发一条请求并等待同 id 的响应（跳过 notification 行）。
+    /// Send a request and wait for the response with the same id
+    /// (skipping notification lines).
     fn request(&mut self, id: u64, method: &str, params: Value) -> Value {
         let line = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
         writeln!(self.stdin, "{line}").expect("write request");
@@ -50,7 +53,7 @@ impl McpClient {
         }
     }
 
-    /// tools/call 的文本结果解成 JSON（工具输出一律 JSON 字符串）。
+    /// Parse a tools/call text result as JSON (tool output is always a JSON string).
     fn call_tool(&mut self, id: u64, name: &str, arguments: Value) -> Value {
         let resp = self.request(
             id,
@@ -73,8 +76,9 @@ impl McpClient {
 
 impl Drop for McpClient {
     fn drop(&mut self) {
-        // 响应都已读完：冲掉缓冲即可。子进程由 kill 收尾（stdio 管道随之
-        // 关闭），不用等服务端优雅退出——测试关心的是它答过什么。
+        // All responses are read: just flush the buffer. The child process is
+        // finished off by kill (the stdio pipes close with it); no need to wait
+        // for a graceful server exit — the test only cares about what it answered.
         let _ = self.stdin.flush();
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -85,7 +89,8 @@ fn example_project() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/game-config")
 }
 
-/// 故意写错的工程：price 有负值（E1201）与非数字（E1101 类型不符）。
+/// A deliberately broken project: price holds a negative value (E1201) and a
+/// non-numeric value (E1101 type mismatch).
 fn broken_project(dir: &Path) -> PathBuf {
     let root = dir.join("broken");
     std::fs::create_dir_all(root.join("schemas")).unwrap();
@@ -108,7 +113,7 @@ fn broken_project(dir: &Path) -> PathBuf {
 fn full_session_initialize_list_tools_and_calls() {
     let mut client = McpClient::spawn();
 
-    // initialize：serverInfo 名字是 cage，声明 tools 能力
+    // initialize: serverInfo name is cage, tools capability declared
     let resp = client.request(
         1,
         "initialize",
@@ -124,7 +129,7 @@ fn full_session_initialize_list_tools_and_calls() {
     );
     assert_eq!(resp["result"]["serverInfo"]["name"], json!("cage"));
 
-    // initialized notification（无响应，直接发）
+    // initialized notification (no response, just send it)
     writeln!(
         client.stdin,
         "{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}}"
@@ -132,7 +137,7 @@ fn full_session_initialize_list_tools_and_calls() {
     .unwrap();
     client.stdin.flush().unwrap();
 
-    // tools/list：六个工具全在，带 inputSchema
+    // tools/list: all six tools present, with inputSchema
     let resp = client.request(2, "tools/list", json!({}));
     let tools: Vec<&str> = resp["result"]["tools"]
         .as_array()
@@ -155,7 +160,7 @@ fn full_session_initialize_list_tools_and_calls() {
     let example = example_project();
     let example_str = example.to_str().unwrap();
 
-    // 真调用 1：check_schema（好工程 + --env dev 语义）
+    // Real call 1: check_schema (good project + --env dev semantics)
     let v = client.call_tool(
         3,
         "check_schema",
@@ -164,7 +169,7 @@ fn full_session_initialize_list_tools_and_calls() {
     assert_eq!(v["ok"], json!(true), "check_schema: {v}");
     assert!(v["tables_checked"].as_u64().unwrap() > 0);
 
-    // 真调用 2：list_envs（四套环境差异）
+    // Real call 2: list_envs (four environments differ)
     let v = client.call_tool(4, "list_envs", json!({"path": example_str}));
     let declared: Vec<&str> = v["declared"]
         .as_array()
@@ -180,7 +185,7 @@ fn full_session_initialize_list_tools_and_calls() {
         json!(0.5)
     );
 
-    // 真调用 3：list_fields（结构与类型）
+    // Real call 3: list_fields (structure and types)
     let v = client.call_tool(
         5,
         "list_fields",
@@ -191,7 +196,8 @@ fn full_session_initialize_list_tools_and_calls() {
         .as_array()
         .is_some_and(|f| f.len() >= 3));
 
-    // 真调用 4：check_schema（故意写错的配置）——错误码 + file:line 定位 + 建议
+    // Real call 4: check_schema (deliberately broken config) — error code +
+    // file:line location + suggestion
     let tmp = tempfile::tempdir().unwrap();
     let broken = broken_project(tmp.path());
     let v = client.call_tool(6, "check_schema", json!({"path": broken.to_str().unwrap()}));
@@ -220,7 +226,7 @@ fn full_session_initialize_list_tools_and_calls() {
         );
     }
 
-    // 真调用 5：build_dry_run（好工程；预演不落盘）
+    // Real call 5: build_dry_run (good project; the dry run writes nothing)
     let v = client.call_tool(
         7,
         "build_dry_run",
@@ -231,7 +237,7 @@ fn full_session_initialize_list_tools_and_calls() {
     assert!(v["artifact_count"].as_u64().unwrap() > 0);
     assert!(v["schema_hash"].as_str().is_some_and(|s| !s.is_empty()));
 
-    // 真调用 6：explain_config（配置语义 + 优先级链）
+    // Real call 6: explain_config (config semantics + precedence chain)
     let v = client.call_tool(8, "explain_config", json!({"path": example_str}));
     assert!(v["precedence"].as_array().is_some_and(|p| p.len() >= 5));
     assert!(v["profiles"]
@@ -258,7 +264,8 @@ fn unknown_env_returns_structured_error_with_suggestion() {
     .unwrap();
     client.stdin.flush().unwrap();
 
-    // 环境未声明：结构化错误 + 怎么修（在 env_overrides 里声明）
+    // Undeclared environment: structured error + how to fix it (declare it
+    // in env_overrides)
     let v = client.call_tool(
         2,
         "check_schema",

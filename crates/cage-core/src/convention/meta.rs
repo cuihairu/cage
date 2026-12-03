@@ -90,7 +90,7 @@ pub fn decode(
     // Column identity comes from the data header row: absolute column index
     // → name. A declaration cell with no header above it cannot attach. Under
     // ruling (a) a `##var` row is the data header row, and a `*name` header
-    // there declares a multi-row list (回流-5 Q6) — the `*` is a layout
+    // there declares a multi-row list (reflow-5 Q6) — the `*` is a layout
     // modifier, not part of the field name, so every downstream lookup
     // (##type, ##+, assembly) uses the bare name. A plain header row is never
     // re-read through the `*` lens: a column literally named `*foo` keeps its

@@ -107,7 +107,7 @@ pub(crate) fn validate_semantic(ctx: &mut ValidationContext) {
 /// numeric curve, so the built-in sample rules run only when a project
 /// explicitly selects their [`crate::validation::rules::RulePackage`]. The trait + registry are
 /// the stable extension point for embedder-supplied and (phase 2)
-/// dynamic-library validators — see design §17「插件沙箱方案定稿」.
+/// dynamic-library validators — see design §17 "Plugin Sandbox Plan Finalization".
 pub(crate) fn validate_game_rule(ctx: &mut ValidationContext) {
     let Some(registry) = ctx.registry else {
         return;

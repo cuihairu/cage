@@ -90,7 +90,7 @@ pub struct ProjectConfig {
 /// The CLI `check`/`build` default to `semantic`, which never reaches the
 /// L7 game-rule pass. Without a policy, a local run can pass while CI ran
 /// no plugin at all — or worse, CI passed because a required plugin was
-/// missing and was silently skipped (review 2026-10-22 §六.1). This section
+/// missing and was silently skipped (review 2026-10-22 §6.1). This section
 /// is what makes the declared level and plugin set part of the project.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ValidationPolicy {

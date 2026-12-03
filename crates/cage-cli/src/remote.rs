@@ -16,7 +16,7 @@
 //! (`.cage-cache/registry/<url-blake3[..12]>/<package>/<version>/`). Every
 //! downloaded byte is checked against the ledger's blake3 as it lands, then
 //! the cache directory passes the same `verify_snapshot` trust gate as a
-//! local entry («未经校验不载入»). A cached entry that re-verifies clean
+//! local entry ("do not load unverified"). A cached entry that re-verifies clean
 //! is served without a single request — builds work offline after the first
 //! fetch. Publish stays local-only (the registry never rewrites history);
 //! `registry list` joins the read side (§49 L1) — one GET per named

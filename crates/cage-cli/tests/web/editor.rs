@@ -113,7 +113,7 @@ fn web_serves_editor_page_and_assets() {
         body.contains(r#"href="./app.css""#),
         "the page must load its stylesheet: {body}"
     );
-    // P1-1: the page carries the three-tier mode switcher (基础/规则/专家).
+    // P1-1: the page carries the three-tier mode switcher (basic/rules/expert).
     assert!(body.contains(r#"id="mode-switch""#), "page: {body}");
     for mode in ["basic", "rules", "expert"] {
         assert!(
@@ -884,7 +884,7 @@ fn web_tries_a_rules_human_layer_examples_over_http() {
     write_project(tmp.path());
     let server = start_server(tmp.path());
 
-    // P1-4: the editor POSTs the rule (with its 正反例) and gets back one
+    // P1-4: the editor POSTs the rule (with its positive/negative examples) and gets back one
     // verdict per example, computed by the same engine as the main chain.
     let (status, body) = request(
         server.port,

@@ -901,8 +901,9 @@ fn api_rule_decompile_parses_a_rule_back_into_an_ast() {
 
 #[test]
 fn api_rule_examples_tries_a_rules_human_layer_examples() {
-    // P1-4: the endpoint runs each 正反例 through the same engine as the
-    // validation main chain and answers 期望 vs 实际 per example.
+    // P1-4: the endpoint runs each positive/negative example through the
+    // same engine as the validation main chain and answers expected vs
+    // actual per example.
     let body = serde_json::json!({
         "rule": {
             "name": "price_cap",
@@ -1637,7 +1638,7 @@ fn api_artifacts_names_stale_manifests() {
     assert_eq!(payload["stale"], serde_json::json!(true));
     assert_eq!(payload["fresh"], serde_json::json!(false));
     // The manifest still lists what the build produced — with the
-    // stale badge the page can say "看可以，别当新鲜".
+    // stale badge the page can say "fine to view, not fresh".
     assert_ne!(payload["artifacts"].as_array().expect("list").len(), 0);
 }
 
@@ -2190,7 +2191,7 @@ impl std::io::Read for BrokenReader {
 }
 
 /// The body cap and the read budget are both enforced
-/// (review 2026-10-18 表一#2).
+/// (review 2026-10-18 Table 1 #2).
 #[test]
 fn body_reader_limits_size_and_read_budget() {
     // Under both limits → fine
@@ -2277,7 +2278,7 @@ fn stalled_body_socket_timeout_returns_408() {
 
 /// The loopback boundary: foreign Host, missing Host, and cross-origin
 /// writes are refused; local Host with or without Origin passes
-/// (review 2026-10-18 表一#2). Drives real requests through `handle`
+/// (review 2026-10-18 Table 1 #2). Drives real requests through `handle`
 /// over a socket, the same way the unreadable-body test does.
 #[test]
 fn local_boundary_checks_host_and_origin() {

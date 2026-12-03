@@ -317,7 +317,7 @@ fn registry_push_roundtrips_to_a_resolving_remote_root() {
     assert!(put_count(&log) >= 4, "entry files + index: {log:?}");
     assert!(store.lock().unwrap().contains_key("/common/index.json"));
 
-    // 远端根 resolve 复现: a consumer resolves and builds straight off the
+    // Remote-root resolve round trip: a consumer resolves and builds straight off the
     // pushed bytes — entry data and entry schema both.
     write_remote_consumer(root, "consumer", &server.url);
     let consumer = root.join("consumer").to_str().unwrap().to_string();

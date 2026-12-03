@@ -749,7 +749,7 @@ steps:
 /// --write is all-or-nothing across sources: when the write-back fails
 /// partway through (here: the second file's directory is made read-only
 /// after load), the earlier replacements must be rolled back — a failed
-/// run must not leave a half-migrated project (review 2026-10-18 表一#4).
+/// run must not leave a half-migrated project (review 2026-10-18 Table 1 #4).
 /// Skips itself where permission bits do not bite (e.g. running as root).
 #[cfg(unix)]
 #[test]

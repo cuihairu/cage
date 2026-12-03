@@ -1,8 +1,10 @@
-# web-demo —— cage web 冒烟工程（W4）：
-# 单文件 schema（schema.yaml、schema_path 指向文件），供 examples/web-smoke.sh
-# 走「编辑 → 校验 → 保存 → cage build 复现」完整闭环。
-# 多文件拆分形态（schemas/ 目录）的工程编辑器会以 409 拒写——那是作者侧
-# 组织，编辑器不重写；冒烟脚本对 examples/game-config 断言了这条路径。
+# web-demo -- the cage web smoke project (W4):
+# a single-file schema (schema.yaml, schema_path pointing at a file) so that
+# examples/web-smoke.sh can drive the full loop of edit -> validate -> save ->
+# cage build reproduction.
+# Projects in the multi-file split shape (a schemas/ directory) are refused by
+# the editor with 409 -- that is author-side organisation the editor never
+# rewrites; the smoke script asserts that path against examples/game-config.
 output_dir = "build"
 schema_path = "schema.yaml"
 

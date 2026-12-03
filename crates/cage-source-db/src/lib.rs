@@ -9,12 +9,12 @@
 //!
 //! The row set serializes to canonical JSON and lands in the
 //! project-local cache — the same byte anchor and the same JSON parsing
-//! (`{表名: 行数组}` shape) as every other source, L0-L7 with no bypass.
+//! (`{table: row array}` shape) as every other source, L0-L7 with no bypass.
 //! Type discipline: NULL → Null, DECIMAL / NUMERIC → string (no Float
 //! detour, precision is the Schema's call), binary columns → base64.
 //! Rows without ORDER BY are sorted by their serialized form, so the
 //! build never depends on the server's return order. Connections are
-//! pooled per DSN for the process lifetime (`pool`, design §45 落地
+//! pooled per DSN for the process lifetime (`pool`, design §45 landed
 //! 2026-10-13) — the read-only pin still applies to every session
 //! before any statement runs.
 

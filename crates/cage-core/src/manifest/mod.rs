@@ -39,7 +39,7 @@ pub struct BuildManifest {
     /// Blake3 hash of all artifact content
     pub content_hash: String,
     /// Reference topology: table -> sorted list of tables it references
-    /// (the dependency graph's forward edges, as manifest 账本)
+    /// (the dependency graph's forward edges, as the manifest ledger)
     #[serde(default)]
     pub dependencies: IndexMap<String, Vec<String>>,
     /// Per-table source hash (deterministic rows fingerprint): the change

@@ -1,16 +1,20 @@
-//! P0 三源一致性对拍套件（2026-10-26 Luban 对标跟踪清单 P0）。
+//! P0 three-source consistency parity suite (2026-10-26 Luban benchmark
+//! tracking list, P0).
 //!
-//! 同一逻辑配置在 Excel / CSV / JSON（及嵌套形专用的 YAML）多份 fixture 上
-//! 编译，断言规范化 IR 经 JSON target 输出后逐字节一致。同时逐项断言：
-//! - 默认值（显式写出的 schema default，且流入代码 target）
-//! - 空值（`Any` 上的 null / 空单元格）
-//! - 显式空串（JSON/YAML 可表示；CSV/Excel 空单元格坍缩为 null → 不可表示）
-//! - 数值边界（`Int32` 上下界）
-//! - 嵌套对象（Object / Array / Map；JSON vs YAML 对拍）
-//! - 字符串枚举成员资格
-//! - 外键引用解析（`Drop.id` 存在性）
-//! - 三源诊断定位：Excel 文件+工作表+单元格 / CSV 文件+行号+列名 /
-//!   JSON 文件+行号+JSON 路径
+//! The same logical configuration is compiled over multiple Excel / CSV /
+//! JSON (plus YAML, for nested shapes) fixtures, asserting the normalized IR
+//! is byte-identical once the JSON target emits it. Each item below is
+//! asserted in turn:
+//! - defaults (explicitly written schema defaults, flowing into code targets)
+//! - nulls (null on `Any` / empty cells)
+//! - explicit empty strings (representable in JSON/YAML; CSV/Excel empty
+//!   cells collapse to null, so are unrepresentable)
+//! - numeric bounds (`Int32` lower and upper limits)
+//! - nested objects (Object / Array / Map; JSON vs YAML parity)
+//! - string enum membership
+//! - foreign-key reference resolution (`Drop.id` existence)
+//! - three-source diagnostic locations: Excel file+worksheet+cell /
+//!   CSV file+row number+column name / JSON file+row number+JSON path
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,7 +42,7 @@ fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cross_source")
 }
 
-/// 一个临时对拍工程；持有 `TempDir` 直到测试结束。
+/// A throwaway parity project; holds its `TempDir` until the test ends.
 struct Project {
     _tmp: tempfile::TempDir,
     root: PathBuf,
@@ -302,7 +306,7 @@ fn explicit_empty_string_is_json_yaml_only_and_table_sources_reject_it() {
 
 #[test]
 fn excel_empty_cell_fills_schema_default() {
-    // 回流-1: an Excel empty cell collapses to Null, and a field with a schema
+    // Feedback-1: an Excel empty cell collapses to Null, and a field with a schema
     // default is filled with it — the build succeeds and the output carries the
     // default, so an empty cell is no longer a hard type error for defaulted
     // fields. `tier` is empty in every row of `data-empty-tier.xlsx`.
@@ -321,7 +325,7 @@ fn excel_empty_cell_fills_schema_default() {
 
 #[test]
 fn excel_nullable_field_accepts_empty_cell() {
-    // 回流-2: an Excel empty cell collapses to Null, and a `nullable: true`
+    // Feedback-2: an Excel empty cell collapses to Null, and a `nullable: true`
     // typed field accepts it — the build succeeds without weakening the type
     // to Any. `note` is empty in every row of `data-nullable.xlsx`.
     let tmp = tempfile::tempdir().unwrap();
@@ -356,7 +360,7 @@ fn excel_nullable_field_accepts_empty_cell() {
 
 #[test]
 fn excel_separator_cell_splits_into_array() {
-    // 回流-3: a scalar Excel cell on an `Array` field with a `separator`
+    // Feedback-3: a scalar Excel cell on an `Array` field with a `separator`
     // ("a, b" → ["a", "b"]) is split into array elements during load, each
     // token trimmed and coerced to the element type. `tags` is an
     // `Array<String>` with `separator: ","` in the schema below.
@@ -397,7 +401,7 @@ fn excel_separator_cell_splits_into_array() {
 
 #[test]
 fn excel_integer_cell_accepted_in_float_field() {
-    // 回流-4: an Excel whole-number cell loads as `Int`, and the number
+    // Feedback-4: an Excel whole-number cell loads as `Int`, and the number
     // tower unifies upward — an integer value is accepted on a `Float32`
     // field. `weight` is Float32 in common-schema; `data-int-weight.xlsx`
     // writes it as 2 / 3 (integer cells). Before the fix this was E1101.
@@ -444,7 +448,7 @@ fn schema_with_tagged_union() -> String {
 
 #[test]
 fn json_tagged_union_object_validates() {
-    // 回流-6: a JSON source expresses the flat tagged-union object natively.
+    // Feedback-6: a JSON source expresses the flat tagged-union object natively.
     // The L2 validator accepts the selected branch's payload and rejects a
     // foreign branch key (the type safety the enum + Any-payload workaround
     // loses).
@@ -472,7 +476,7 @@ fn json_tagged_union_object_validates() {
 
 #[test]
 fn excel_single_cell_tagged_union_splits() {
-    // 回流-6 single-cell form (Luban `sep="|"`): "Damage|13|wind" →
+    // Feedback-6 single-cell form (Luban `sep="|"`): "Damage|13|wind" →
     // {"$type":"Damage","amount":13,"element":"wind"}.
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("proj");
@@ -550,8 +554,8 @@ output_dir = "build/client/py"
 
 #[test]
 fn diagnostic_locations_excel_csv_json() {
-    // Excel：文件 + 工作表 + 单元格。首个数据行在表头行（第 1 行）之下，
-    // 因此是工作表第 2 行；price 列在 D 列。
+    // Excel: file + worksheet + cell. The first data row sits below the
+    // header row (row 1), so it is worksheet row 2; the price column is D.
     let excel = Project::empty();
     excel.write_source(
         "data.xlsx",
@@ -565,7 +569,7 @@ fn diagnostic_locations_excel_csv_json() {
     assert!(out.contains("Row: 2"), "Excel sheet row missing:\n{out}");
     assert!(out.contains("Col: D"), "Excel cell column missing:\n{out}");
 
-    // CSV：文件 + 行号 + 列名（首个数据记录 = 第 1 行）。
+    // CSV: file + row number + column name (first data record = row 1).
     let csv = Project::empty();
     csv.write_source("Item.csv", "id,name,kind,price,bound,weight,enabled,tier,note,nullable,drop_id\n1,Sword,Sword,-1,0,1.5,true,3,hello,x,1\n");
     csv.copy_fixture("Drop.json");
@@ -575,7 +579,7 @@ fn diagnostic_locations_excel_csv_json() {
     assert!(out.contains("Row: 1"), "CSV row missing:\n{out}");
     assert!(out.contains("Col: price"), "CSV column missing:\n{out}");
 
-    // JSON：文件 + 行号 + 路径（行号 + 字段列）。
+    // JSON: file + row number + path (row number + field column).
     let json = Project::empty();
     json.write_source(
         "Item.json",

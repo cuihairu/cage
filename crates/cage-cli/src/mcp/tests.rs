@@ -42,7 +42,7 @@ fn check_schema_structures_a_broken_project() {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().to_path_buf();
     write_min_project(&root);
-    // price=-5（E1201）+ price=oops（E1101 类型不符）
+    // price=-5 (E1201) + price=oops (E1101 type mismatch)
     std::fs::write(root.join("config/Item.csv"), "id,price\n1,-5\n2,oops\n").unwrap();
     let v =
         run_check_schema(root.to_str().unwrap(), None, "client", "semantic", false).expect("loads");
@@ -74,7 +74,7 @@ fn check_schema_structures_a_broken_project() {
 
 #[test]
 fn check_schema_flags_missing_file_and_missing_path() {
-    // 工程目录不存在 → 结构化错误 + 建议
+    // Missing project dir -> structured error + suggestion
     let err = run_check_schema(
         "/nonexistent-cage-project",
         None,
@@ -86,7 +86,7 @@ fn check_schema_flags_missing_file_and_missing_path() {
     let v = load_error_json(&err, "/nonexistent-cage-project");
     assert_eq!(v["ok"], json!(false));
     assert!(v["error"]["suggestion"].is_string());
-    // 非 carry 的装载错误也带 message
+    // Load errors other than carry also carry a message
     let v = run_list_tables("/nonexistent-cage-project", false)
         .unwrap_or_else(|e| load_error_json(&e, "/nonexistent-cage-project"));
     assert_eq!(v["ok"], json!(false));
@@ -101,8 +101,8 @@ fn list_tables_reports_structure_and_envs() {
     assert!(names.contains(&"Character"), "tables: {names:?}");
     let item = tables.iter().find(|t| t["name"] == json!("Item")).unwrap();
     assert!(item["row_count"].as_u64().unwrap() > 0);
-    // 四环境演示在 Shop（discount 逐环境收紧）——list_tables 里能看到
-    // （键序按 schema 文档书写序，不排序）
+    // The four-env demo lives in Shop (discount tightens per env) -- visible in list_tables
+    // (key order follows schema document order, not sorted)
     let shop = tables.iter().find(|t| t["name"] == json!("Shop")).unwrap();
     let envs: Vec<&str> = shop["env_overrides"]
         .as_array()
@@ -141,7 +141,7 @@ fn list_envs_declares_the_four_environments() {
         "declared set: {}",
         v["declared"]
     );
-    // 四环境差异：Shop.discount 逐环境收紧（0.9 → 0.5）
+    // Four-env diff: Shop.discount tightens per env (0.9 -> 0.5)
     let shop = &v["tables"]["Shop"];
     assert!(shop.is_object(), "Shop carries overrides: {shop}");
     assert_eq!(shop["env_overrides"]["prod"]["discount"]["max"], json!(0.5));
@@ -164,15 +164,15 @@ fn build_dry_run_plans_without_writing() {
     );
     assert!(v["schema_hash"].as_str().is_some_and(|s| !s.is_empty()));
     assert!(v["build_id"].as_str().is_some_and(|s| !s.is_empty()));
-    // 预演不落盘：输出目录没有 build/
+    // Dry run writes nothing: no build/ under the output dir
     assert!(
         !root.join("build").exists(),
         "dry run must not create build/"
     );
 }
 
-/// 最小可构建工程：json+csv 两个 target，一张 Item 表。
-/// 注意 TOML 里 `schema_path` 必须在任何 `[table]` 头之前（顶层键）。
+/// Minimal buildable project: two targets (json+csv) and one Item table.
+/// Note: in TOML, `schema_path` must come before any `[table]` header (top-level key).
 fn write_min_project(root: &Path) {
     std::fs::write(
             root.join("cage.toml"),
@@ -194,7 +194,7 @@ fn build_dry_run_reports_validation_errors_structured() {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().to_path_buf();
     write_min_project(&root);
-    // price=-5 违反 min: 0 → E1201
+    // price=-5 violates min: 0 -> E1201
     std::fs::write(root.join("config/Item.csv"), "id,price\n1,-5\n").unwrap();
     let v = run_build_dry_run(root.to_str().unwrap(), "client", None, "semantic", false)
         .expect("dry run computes");
@@ -217,7 +217,7 @@ fn build_dry_run_reports_validation_errors_structured() {
             .is_some_and(|w| w.contains("Item.csv")),
         "composite location: {e1201}"
     );
-    // E1201 自带 hint（"Minimum allowed: 0"）时优先于按码兜底的建议
+    // E1201 carries its own hint ("Minimum allowed: 0"), which takes precedence over the per-code fallback
     assert!(
         e1201["suggestion"]
             .as_str()
@@ -237,7 +237,7 @@ fn explain_config_carries_actual_values_and_chain() {
     assert!(v["precedence"][0]["rule"]
         .as_str()
         .is_some_and(|r| r.contains("cage.toml")));
-    // section 过滤 + 别名
+    // section filtering + aliases
     let v = run_explain_config(example_project().to_str().unwrap(), Some("source_roots"))
         .expect("section loads");
     assert!(v["value"].as_array().is_some_and(|a| !a.is_empty()));
@@ -248,7 +248,7 @@ fn explain_config_carries_actual_values_and_chain() {
 
 #[test]
 fn suggestion_table_covers_the_common_families() {
-    // 缺字段 / 类型不符 / 环境未声明 / 模板变量不存在 —— 用户点名的四类
+    // Missing field / type mismatch / undeclared env / missing template variable -- the four user-named families
     let cases = [
         (schema_codes::E1001, "required"),
         (type_val::E1101, "kind"),
@@ -262,7 +262,7 @@ fn suggestion_table_covers_the_common_families() {
         let s = suggestion_for(&d).unwrap_or_else(|| panic!("{code} needs a suggestion"));
         assert!(s.contains(needle), "{code}: {s}");
     }
-    // 未知码没有兜底（返回 None 而不是胡编）
+    // Unknown codes have no fallback (return None instead of making one up)
     let d = cage_core::Diagnostic {
         code: "E7777".to_string(),
         ..empty_diag()
@@ -287,7 +287,7 @@ fn precedence_chain_steps_are_numbered() {
     assert_eq!(steps, (1..=8).collect::<Vec<u64>>());
 }
 
-/// 构造一个最小诊断（`suggestion_for` 只看 code，其余字段无意义）
+/// Build a minimal diagnostic (`suggestion_for` only reads the code; the other fields are irrelevant)
 fn empty_diag() -> cage_core::Diagnostic {
     cage_core::Diagnostic {
         code: String::new(),
@@ -307,8 +307,8 @@ fn empty_diag() -> cage_core::Diagnostic {
     }
 }
 
-/// 表格源的定位串：有行号给 `:row N`，行上的列追加 `:col`；无行号
-/// 时裸列名也单独成立（文本源无行记录的场景）。
+/// Location string for tabular sources: with a row number, emit `:row N`; a column on that row appends `:col`;
+/// without a row number a bare column name stands alone (text sources carry no row records).
 #[test]
 fn diag_location_renders_row_then_column() {
     let d = cage_core::Diagnostic {
@@ -341,8 +341,8 @@ fn diag_location_renders_row_then_column() {
     assert_eq!(v["where"], json!("config/Item.xlsx:D"), "bare column: {v}");
 }
 
-/// `[registry]` / `[remote.*]` 的实际值进入解释输出，section 过滤
-/// 同样成立。
+/// Actual values of `[registry]` / `[remote.*]` reach the explanation output; section filtering
+/// applies here too.
 #[test]
 fn explain_config_reports_registry_and_remote_values() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -357,7 +357,7 @@ fn explain_config_reports_registry_and_remote_values() {
     let v = run_explain_config(root.to_str().unwrap(), None).expect("loads");
     assert_eq!(v["registry"]["path"], json!("vendor/reg"));
     assert_eq!(v["registry"]["auth_env"], json!("CAGE_REG_TOKEN"));
-    // remote 是带 name 的数组（IndexMap 保序展开）
+    // remote is an array with a name (IndexMap, order preserved)
     let remotes = v["remote"].as_array().expect("remote list");
     let sheets = remotes
         .iter()
@@ -376,8 +376,8 @@ fn explain_config_reports_registry_and_remote_values() {
     assert!(v["value"].as_array().is_some_and(|a| !a.is_empty()));
 }
 
-/// target 格式没人认识时 dry run 在生成阶段报 Io 失败（校验已放行，
-/// 生成器拒收）。
+/// When the target format is unrecognized, dry run reports an Io failure at the generate stage (validation
+/// already passed; the generator refuses it).
 #[test]
 fn build_dry_run_unknown_target_format_is_io_failure() {
     let dir = tempfile::tempdir().expect("tempdir");

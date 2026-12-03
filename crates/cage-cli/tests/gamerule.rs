@@ -197,7 +197,7 @@ fn required_level_raises_the_cli_default_to_gamerule() {
 }
 
 /// A required plugin that is not under `plugins/` fails the check (E1602)
-/// instead of passing silently — the review §六.1 scenario.
+/// instead of passing silently — the review §6.1 scenario.
 #[test]
 fn required_plugins_missing_fails_the_check() {
     let tmp = tempfile::tempdir().unwrap();

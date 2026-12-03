@@ -1,5 +1,7 @@
-# GitLab CI: 在 CI 中跑 cage —— 模板自带 Rust 镜像，run.sh 走完端到端示例。
-# 复制到仓库根 .gitlab-ci.yml 即可。cage 产物作为 job artifact 归档。
+# GitLab CI: run cage in CI -- the template ships a Rust image, and run.sh
+# drives the end-to-end example.
+# Copy this to .gitlab-ci.yml at the repo root. cage artifacts are archived as
+# a job artifact.
 stages:
   - build
 cage:example:

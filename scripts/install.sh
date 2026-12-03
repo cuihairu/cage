@@ -1,17 +1,18 @@
 #!/bin/sh
-# Cage 一键安装（Linux / macOS）：从滚动 nightly Release 匿名直链下载
-# 二进制（不走 Actions artifacts、不带任何 token），校验 SHA256 后装入
-# ~/.local/bin（可用 CAGE_INSTALL_DIR 覆盖）。Windows 用 install.ps1。
+# Cage one-shot install (Linux / macOS): downloads the binary over an
+# anonymous direct link from the rolling nightly Release (no Actions
+# artifacts, no token of any kind), verifies SHA256 and installs it into
+# ~/.local/bin (overridable via CAGE_INSTALL_DIR). Windows uses install.ps1.
 #
-# 用法：
+# Usage:
 #   curl -fsSL https://raw.githubusercontent.com/cuihairu/cage/main/scripts/install.sh | sh
-#   ./install.sh                # 装最新 nightly（默认把安装目录加入 PATH）
-#   ./install.sh --no-path      # 装完不写 PATH，只打印手动加入方法
-#   ./install.sh --path         # 兼容旧写法（写 PATH 现在是默认行为）
-#   ./install.sh v0.1.0         # 装指定 Release tag（需该 tag 的 Release 带对应平台资产）
-#   ./install.sh --uninstall    # 卸载
+#   ./install.sh                # install the latest nightly (adds the install dir to PATH by default)
+#   ./install.sh --no-path      # do not touch PATH, only print how to add it manually
+#   ./install.sh --path         # legacy spelling (writing PATH is now the default)
+#   ./install.sh v0.1.0         # install a given Release tag (that tag's Release must carry the platform asset)
+#   ./install.sh --uninstall    # uninstall
 #
-# 依赖：curl 或 wget 其一；sha256sum 或 shasum 其一；tar + gzip。
+# Requires: curl or wget; sha256sum or shasum; tar + gzip.
 
 set -eu
 
@@ -21,11 +22,11 @@ INSTALL_DIR="${CAGE_INSTALL_DIR:-$HOME/.local/bin}"
 AUTO_PATH=1
 UNINSTALL=0
 
-# 参数整理：第一个非 flag 参数是 Release tag（默认 nightly）
+# Argument handling: the first non-flag argument is the Release tag (default nightly)
 for arg in "$@"; do
   case "$arg" in
     --uninstall) UNINSTALL=1 ;;
-    --path) AUTO_PATH=1 ;;   # 兼容旧写法：写 PATH 现在是默认行为
+    --path) AUTO_PATH=1 ;;   # legacy spelling: writing PATH is now the default
     --no-path) AUTO_PATH=0 ;;
     -h|--help)
       sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
@@ -84,7 +85,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 fetch() {
-  # fetch <url> <outfile>：curl 优先，wget 兜底，匿名直链
+  # fetch <url> <outfile>: curl first, wget fallback, anonymous direct link
   if command -v curl >/dev/null 2>&1; then
     curl -fSL --retry 3 --proto '=https' -o "$2" "$1"
   elif command -v wget >/dev/null 2>&1; then
@@ -96,7 +97,7 @@ fetch() {
 }
 
 hash_of() {
-  # hash_of <file>：跨平台取 sha256（GNU sha256sum / BSD shasum / busybox）
+  # hash_of <file>: cross-platform sha256 (GNU sha256sum / BSD shasum / busybox)
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | cut -d' ' -f1
   elif command -v shasum >/dev/null 2>&1; then
@@ -130,8 +131,10 @@ mkdir -p "$INSTALL_DIR"
 mv "$TMP/$BIN_NAME" "$INSTALL_DIR/$BIN_NAME"
 chmod +x "$INSTALL_DIR/$BIN_NAME"
 
-# add_path_line <profile>：把安装目录幂等写入 shell profile（跑两次只留一行）。
-# 写入前备份 <profile>.bak-<日期>；写失败显式降级说明，不静默跳过。
+# add_path_line <profile>: idempotently write the install dir into a shell
+# profile (running twice leaves a single line).
+# Backs up to <profile>.bak-<date> before writing; a write failure is spelled
+# out explicitly, never silently skipped.
 add_path_line() {
   local line profile bak
   profile="$1"
@@ -159,8 +162,9 @@ if [ "$AUTO_PATH" = 1 ]; then
   case "${SHELL:-}" in
     *zsh) profile="$HOME/.zshrc" ;;
     *bash)
-      # bash 登录壳（ssh / bash -l / su）不读 .bashrc，只有交互非登录壳读；
-      # 锚定登录 profile 让两类会话都能拿到 PATH。
+      # bash login shells (ssh / bash -l / su) do not read .bashrc; only
+      # interactive non-login shells do; anchor on the login profile so both
+      # kinds of session get the PATH.
       if [ -f "$HOME/.bash_profile" ]; then
         profile="$HOME/.bash_profile"
       else

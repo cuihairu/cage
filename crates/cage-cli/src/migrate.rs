@@ -233,7 +233,7 @@ pub(crate) fn check_migrate_pin_linkage(
 /// `set_default` on a newly-added field references the to-schema, and a
 /// `remove_field` references the from-schema, so neither schema alone
 /// satisfies the reference check; the real gates are the diff itself and
-/// apply's E2003防线.
+/// apply's E2003 line of defense.
 pub(crate) fn run_migrate_draft(
     from_schema: &Path,
     to_schema: &Path,
@@ -455,7 +455,7 @@ pub(crate) fn write_migrated_sources(
         }
     }
     let mut lines = Vec::new();
-    // Two phases (review 2026-10-18 表一#4): first render every writable
+    // Two phases (review 2026-10-18 Table 1 #4): first render every writable
     // text source and read back its current bytes, THEN touch the
     // filesystem. The old loop wrote each file as it went, so a render or
     // read failure further down the list left the earlier files already

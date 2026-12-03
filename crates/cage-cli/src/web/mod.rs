@@ -110,7 +110,7 @@ pub(crate) struct Ctx {
 
 /// Request-body cap: the editor API carries schema/row JSON whose real
 /// sizes stay far below this. Bounds the memory one connection can force
-/// onto the single-threaded serve loop (review 2026-10-18 表一#2).
+/// onto the single-threaded serve loop (review 2026-10-18 Table 1 #2).
 const MAX_BODY_BYTES: u64 = 8 * 1024 * 1024;
 /// Wall-clock budget for receiving a body: a client dripping bytes forever
 /// must not pin the serve loop. Checked between reads; the `tiny_http`
@@ -233,7 +233,7 @@ fn handle(mut request: tiny_http::Request, ctx: &Ctx) {
         None => (full_url.clone(), String::new()),
     };
 
-    // Loopback boundary (review 2026-10-18 表一#2): the socket binds
+    // Loopback boundary (review 2026-10-18 Table 1 #2): the socket binds
     // 127.0.0.1, but a page in the user's browser can still reach it —
     // a cross-site POST carries a foreign `Origin`, and DNS rebinding
     // swaps the `Host`. Both must name a loopback hostname.

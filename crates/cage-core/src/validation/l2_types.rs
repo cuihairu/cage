@@ -18,7 +18,7 @@ pub(crate) fn validate_type(ctx: &mut ValidationContext) {
                     continue; // Unknown field, already warned in L1
                 };
 
-                // 回流-2: a nullable field accepts a present Null (Excel empty
+                // reflow-2: a nullable field accepts a present Null (Excel empty
                 // cell / explicit null) without weakening the type to Any.
                 let matches = (field_schema.nullable && typed_value.value == Value::Null)
                     || value_matches_type(&typed_value.value, &field_schema.field_type);
@@ -57,7 +57,7 @@ pub(crate) fn value_matches_type(value: &Value, expected: &FieldType) -> bool {
                     .iter()
                     .all(|(k, v)| fields.get(k).is_some_and(|ft| value_matches_type(v, ft)))
         }
-        // Tagged union (回流-6): the discriminant key must hold a branch key,
+        // Tagged union (reflow-6): the discriminant key must hold a branch key,
         // and every other key must be a payload field of that branch with a
         // matching type. A key belonging to another branch is rejected — the
         // type safety the enum + Any-payload workaround loses.
@@ -86,7 +86,7 @@ pub(crate) fn value_matches_type(value: &Value, expected: &FieldType) -> bool {
         // Enum membership itself is checked in L3 (value constraints)
         (Value::String(_), FieldType::Enum(_)) => true,
         // Scalars: only the family must match; width checking happens in L3.
-        // The number tower is unified upward (回流-4): an integer value is a
+        // The number tower is unified upward (reflow-4): an integer value is a
         // valid float, so `Int`/`UInt` cells (an Excel whole-number cell loads
         // as `Int`) are accepted on `Float32`/`Float64` fields. The reverse
         // (`Float` into an integer field) is rejected.

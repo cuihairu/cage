@@ -1,6 +1,6 @@
 //! `cage gen` and code-target builds: schema-driven bindings for C#,
 //! Python, Lua, TypeScript, JavaScript, C++, Go and Java. Gen skips data
-//! targets, writes the same manifest 口径 as build, and is byte-deterministic
+//! targets, writes the same manifest contract as build, and is byte-deterministic
 //! across runs (golden lock).
 
 use std::fs;
@@ -247,7 +247,7 @@ fn gen_writes_code_targets_and_skips_data_targets() {
     assert!(!root.join("build/json").exists());
 
     // The manifest records the code artifacts with their raw format strings
-    // and shares the build 口径 (project/profile/hashes).
+    // and shares the build contract (project/profile/hashes).
     let manifest = fs::read_to_string(root.join("build/manifest.json")).unwrap();
     assert!(manifest.contains("\"format\": \"csharp\""));
     assert!(manifest.contains("\"format\": \"python\""));
@@ -296,7 +296,7 @@ fn gen_is_byte_deterministic() {
     let go_2 = artifact_paths(root, "build/go");
     let java_2 = artifact_paths(root, "build/java");
 
-    // Same input → byte-identical output (T4 Canonical 口径).
+    // Same input → byte-identical output (T4 canonical contract).
     assert_eq!(cs_1, cs_2);
     assert_eq!(py_1, py_2);
     assert_eq!(lua_1, lua_2);

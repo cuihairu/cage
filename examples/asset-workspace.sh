@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Cage 资产体系一键演练（design §50）：examples/asset-workspace/ 全生命周期。
-#   盘点 → 基线 → 篡改复核 → 校验 → 双 profile 构建 → 快照 → 注册表发布 →
-#   签名导出 bundle + commit sidecar → 灾难恢复演练（干净目录 import +
-#   verify + 消费方重建逐字节 diff）。
-# 每步打印真实执行的命令；任一步失败立即退出（set -e），断言写在脚本里。
-# 用法：bash examples/asset-workspace.sh
-#       CAGE_BIN=/path/to/cage bash examples/asset-workspace.sh
+# One-shot drill of the Cage asset system (design section 50): the full
+# lifecycle of examples/asset-workspace/.
+#   inventory -> baseline -> tamper re-check -> validate -> dual-profile build
+#   -> snapshot -> registry publish -> signed bundle export + commit sidecar
+#   -> disaster recovery drill (clean-directory import + verify + consumer
+#   rebuild with byte-for-byte diff).
+# Each step prints the real command it runs; any step failing exits immediately
+# (set -e); assertions are written into the script.
+# Usage: bash examples/asset-workspace.sh
+#        CAGE_BIN=/path/to/cage bash examples/asset-workspace.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,7 +23,8 @@ fi
 
 step() { printf '\n============================================================\n==> %s\n============================================================\n' "$*"; }
 
-# 演练工作区（bundle / 密钥 / 恢复现场）：脚本结束即清，不留进仓库
+# Drill workspace (bundle / keys / restore site): cleaned up when the script
+# ends, nothing is left in the repo
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -88,8 +92,9 @@ export ASSET_DEMO_VERIFYING_KEY="$PUBLIC"
 BUNDLE="$WORK/asset-demo-0.1.0.tar"
 echo "\$ cage registry export asset-demo@0.1.0 -o $BUNDLE --sign --key-env ASSET_DEMO_SIGNING_KEY"
 "$CAGE_BIN" registry export "asset-demo@0.1.0" -o "$BUNDLE" --sign --key-env ASSET_DEMO_SIGNING_KEY --registry "$EX/reg"
-# commit sidecar：发布流水线封存产线 commit（历史锚点，确定性契约之外，
-# 见 examples/asset-workspace/README.md——不进 manifest 的原因）
+# commit sidecar: the publishing pipeline seals the production-line commit
+# (a historical anchor outside the determinism contract; see
+# examples/asset-workspace/README.md for why it stays out of the manifest)
 git -C "$ROOT" rev-parse HEAD > "$BUNDLE.commit" 2>/dev/null \
   || echo "unknown (not a git checkout)" > "$BUNDLE.commit"
 echo "commit sidecar: $(cat "$BUNDLE.commit")"

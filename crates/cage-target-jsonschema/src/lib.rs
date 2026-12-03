@@ -360,7 +360,7 @@ impl JsonSchemaTargetGenerator {
                 // Typed objects reject unknown keys (value_matches_type).
                 obj.insert("additionalProperties".into(), Json::Bool(false));
             }
-            // Tagged union (回流-6): one branch schema per discriminant
+            // Tagged union (Backflow-6): one branch schema per discriminant
             // value — `const` on the tag key makes the branches mutually
             // exclusive, so the `oneOf` cannot double-match.
             FieldType::TaggedUnion(tu) => {

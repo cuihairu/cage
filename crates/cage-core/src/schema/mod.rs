@@ -215,7 +215,7 @@ pub struct FieldSchema {
     #[serde(default, skip_serializing_if = "is_false")]
     pub required: bool,
     /// Whether a present Null (e.g. an Excel empty cell) is a valid value
-    /// (回流-2): the nullable equivalent of Luban's `string?` / `int?` — the
+    /// (reflow-2): the nullable equivalent of Luban's `string?` / `int?` — the
     /// type check accepts Null without weakening the field to `Any`. A
     /// nullable reference field should also use `cardinality: optional`.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -254,7 +254,7 @@ pub struct FieldSchema {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub items: Option<Box<FieldSchema>>,
     /// Split a scalar table cell (Excel/CSV cannot hold arrays) into the
-    /// field's array elements on this separator (回流-3; the equivalent of
+    /// field's array elements on this separator (reflow-3; the equivalent of
     /// Luban's `(list#sep=,)`). Each token is trimmed and coerced to the
     /// element type; a cell that fails to split cleanly stays as-is and the
     /// type check reports it. Only meaningful on `Array` fields.
@@ -326,28 +326,34 @@ pub struct ExpressionRule {
     /// Whether a violation is reported as a warning
     #[serde(default, skip_serializing_if = "is_false")]
     pub warning_only: bool,
-    // ── 规则人话层（评审 P1-4）：机器逻辑之外的面向人的说明信息 ──
-    // 全部可省，不省则写进 canonical 形状（契约层原样承载，前端直接读写）。
-    /// 规则的中文标题（策划一眼看懂这条规则管什么）
+    // ── Rule human layer (review P1-4): human explanation beyond machine logic ──
+    // All optional; when present they land in the canonical shape as-is (the
+    // contract carries them verbatim, so the front end can read and write
+    // them directly).
+    /// The rule's Chinese title (what this rule governs, at a glance for the
+    /// designer).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    /// 业务说明：这条规则为什么存在、判的是什么业务语义
+    /// Business description: why this rule exists and which business
+    /// semantics it judges.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// 正反例（样例行 + 期望结果 + 备注），编辑器可一键试算
-    /// （[`crate::rule_examples::check_examples`]）。
+    /// Positive/negative examples (sample row + expected result + note); the
+    /// editor can trial-run them in one click ([`crate::rule_examples::check_examples`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub examples: Option<Vec<RuleExample>>,
 }
 
-/// 规则人话层的一条正/反例（评审 P1-4）。
+/// One positive/negative example of a rule's human layer (review P1-4).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RuleExample {
-    /// 样例行：字段名 → 值（JSON 对象）
+    /// Sample row: field name -> value (JSON object).
     pub row: serde_json::Value,
-    /// 期望结果：`"pass"`（正例，应满足规则）或 `"violate"`（反例，应违反规则）
+    /// Expected result: `"pass"` (positive example, should satisfy the rule)
+    /// or `"violate"` (negative example, should violate the rule).
     pub expected: String,
-    /// 备注（正例说明什么、反例为什么该被拦）
+    /// Note (what the positive example shows, why the negative one must be
+    /// blocked).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }

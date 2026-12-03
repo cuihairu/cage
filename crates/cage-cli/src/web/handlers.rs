@@ -136,7 +136,7 @@ fn diags_json_scoped(diags: &Diagnostics, scope: &str) -> serde_json::Value {
 /// `load → validate_with_profile` pipeline `cage check` uses, so the editor
 /// sees the data consequences of a schema nobody has saved yet.
 ///
-/// The two口径 merge into one diagnostic list: the data pass first (at the
+/// The two scopes merge into one diagnostic list: the data pass first (at the
 /// requested level it subsumes the L1 consistency `cage check` reports),
 /// then the editor-state structural lint minus the findings the data pass
 /// already named. Every item carries `scope` — "data" or "schema".
@@ -671,7 +671,7 @@ pub(crate) fn api_schema_rename(body: &str) -> (u16, serde_json::Value) {
 }
 
 /// P1-2: compile a structured rule AST down to the Schema's one rule
-/// representation (`ExpressionRule` arrays). The visual builder (规则模式)
+/// representation (`ExpressionRule` arrays). The visual builder (rule mode)
 /// produces the AST; the Rust Core turns it into rules — the frontend never
 /// renders an assert, and the AST is never stored in the Schema (no third
 /// rule format). An AST the engine cannot express answers `unsupported: true`
@@ -753,9 +753,10 @@ pub(crate) fn api_rule_decompile(body: &str) -> (u16, serde_json::Value) {
     )
 }
 
-/// P1-4: try a rule's 正反例 with the same expression engine the validation
-/// main chain uses — each example answers 期望 vs 实际, so the planner sees
-/// immediately whether the rule reads as intended. Purely advisory: it never
+/// P1-4: try a rule's positive/negative examples with the same expression
+/// engine the validation main chain uses — each example answers expected vs
+/// actual, so the planner sees immediately whether the rule reads as
+/// intended. Purely advisory: it never
 /// touches the Schema or the data.
 pub(crate) fn api_rule_examples(body: &str) -> (u16, serde_json::Value) {
     let parsed = match serde_json::from_str::<serde_json::Value>(body) {
@@ -1312,7 +1313,7 @@ impl Drop for UploadSwap {
 
 /// POST /api/upload?name=NAME[&profile=P&env=E] — replace one table's
 /// registered source file with the raw request body (planner interface
-/// P0 upload; policy decision record in docs/ui.md「策划规则界面」).
+/// P0 upload; policy decision record in docs/ui.md "planner rule interface").
 /// Contract: `name` must be a profile-visible single-file table; its
 /// registered source file (guarded by `resolve_upload_target`) is the
 /// only write target. Bytes land via tmp + rename (atomic), the original
@@ -1733,7 +1734,7 @@ pub(crate) fn artifact_mime(rel: &str) -> &'static str {
 }
 
 /// GET /api/snapshots — the packed snapshots under
-/// `<output_dir>/snapshot/` (U3 列/验): each pack with its ledger facts
+/// `<output_dir>/snapshot/` (U3 list/verify): each pack with its ledger facts
 /// (profile / environment / `build_id` / `content_hash` / artifact count)
 /// and a fresh verification pass — the same `verify_snapshot` entry
 /// `cage snapshot --verify` runs, so the page never claims a clean pack it
@@ -1790,7 +1791,7 @@ pub(crate) fn api_snapshots(ctx: &Ctx) -> (u16, serde_json::Value) {
 }
 
 /// POST /api/snapshot — pack one profile into a self-verifying snapshot
-/// (U3 打包): the same pipeline as `cage snapshot` — a fresh full build
+/// (U3 pack): the same pipeline as `cage snapshot` — a fresh full build
 /// (no incremental carry-over) through `build_project`, then
 /// `pack_snapshot`, which refuses to hand out a pack that does not
 /// self-verify. `{profile, env}`; env optional.
@@ -1866,7 +1867,7 @@ pub(crate) fn api_snapshot(ctx: &Ctx, body: &str) -> (u16, serde_json::Value) {
 /// holding `manifest.json` (the build output dir or a snapshot dir) or a
 /// manifest file. Shape per the UI ruling: `{changed_tables,
 /// affected_targets, files:{added,removed,changed},
-/// roots:{content_hash, build_id}}` — the page folds 表 → target → 文件
+/// roots:{content_hash, build_id}}` — the page folds table → target → file
 /// from it. `table`/`target` ride on each file entry so the fold is pure
 /// grouping.
 pub(crate) fn api_diff(ctx: &Ctx, query: &str) -> (u16, serde_json::Value) {

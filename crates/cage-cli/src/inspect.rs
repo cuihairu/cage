@@ -597,7 +597,7 @@ pub(crate) fn load_manifest(path: &Path) -> Result<BuildManifest, String> {
 /// component normal (no root, no prefix, no `..`). `.` components are
 /// skipped by `Path::components` and join to the same file, so they are
 /// harmless. Guards the incremental carry/delete paths, which join these
-/// strings onto the project root (review 2026-10-18 表一#1).
+/// strings onto the project root (review 2026-10-18 Table 1 #1).
 pub(crate) fn manifest_rel_path_is_safe(rel: &str) -> bool {
     use std::path::Component;
     let p = Path::new(rel);

@@ -69,14 +69,15 @@ pub(crate) fn validate_schema(ctx: &mut ValidationContext) {
 }
 
 /// E9006 — field-visibility conflicts in the active profile's projection
-/// (Profile 语义化, v0.3). Empty `targets` means "visible in every profile";
+/// (Profile semantics, v0.3). Empty `targets` means "visible in every profile";
 /// stripping a field from the projection is a legitimate profile view only
 /// while the remainder stays structurally valid. A projection that would
 /// lose a required / primary-key / unique-constraint / reference-critical
-/// field is a CONFLICT reported as E9006 — the review's "报冲突码而非静默
-/// 过滤" — instead of silently producing an invalid view. Whole tables are
-/// exempt: a table that excludes the profile disappears from the view
-/// entirely, which is the table-level visibility semantic.
+/// field is a CONFLICT reported as E9006 — the review's "report a conflict code
+/// rather than silently filtering" — instead of silently producing an invalid
+/// view. Whole tables are exempt: a table that excludes the profile
+/// disappears from the view entirely, which is the table-level visibility
+/// semantic.
 /// Schema-only profile-visibility check (E9006). Used by `cage gen`, which
 /// skips data validation: the projection's structural validity is a schema
 /// property and must gate code generation too.

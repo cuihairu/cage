@@ -166,7 +166,7 @@ pub(crate) fn build_project(
     let output_dir = project.config.output_dir.as_deref().unwrap_or("build");
     let manifest_dir = path.join(output_dir);
 
-    // Incremental build, three layers (docs/build.md 增量构建):
+    // Incremental build, three layers (docs/build.md, incremental build):
     // Layer 1: skip regeneration entirely when the previous manifest recorded
     // the same schema/source/target fingerprints (same profile) and every
     // artifact it lists is still on disk.
@@ -192,7 +192,7 @@ pub(crate) fn build_project(
             Ok(prev) => {
                 // A tampered or corrupted manifest must not steer the
                 // carry/delete paths outside the project root (review
-                // 2026-10-18 表一#1): reject any non-normalized relative
+                // 2026-10-18 Table 1 #1): reject any non-normalized relative
                 // path and fall back to a full build instead.
                 let safe = prev
                     .artifacts

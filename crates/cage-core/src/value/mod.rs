@@ -10,10 +10,11 @@ use std::fmt;
 pub struct SourceLocation {
     /// Source file path (relative to project root)
     pub file: String,
-    /// Source format the value was compiled from（excel/csv/json/yaml/msgpack/
-    /// gsheet/http/registry…）：靠扩展名倒推在同名不同格式、以及无扩展名的
-    /// 远程源（gsheet:ID / registry:pkg / `https://`）上都会失手，故由各 source
-    /// crate 装载时显式填。
+    /// Source format the value was compiled from (excel/csv/json/yaml/msgpack/
+    /// gsheet/http/registry...): inferring it from the extension fails for
+    /// same-named files of different formats and for extension-less remote
+    /// sources (gsheet:ID / registry:pkg / `https://`), so every source crate
+    /// fills it in explicitly when loading.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
     /// Sheet name (for Excel) or logical section
@@ -48,7 +49,8 @@ impl SourceLocation {
         }
     }
 
-    /// Set the source format（excel / csv / json / yaml / msgpack / …）：由 source crate 装载时填
+    /// Set the source format (excel / csv / json / yaml / msgpack / ...):
+    /// filled in by the source crate when loading
     pub fn with_format(mut self, format: impl Into<String>) -> Self {
         self.format = Some(format.into());
         self
@@ -185,7 +187,7 @@ impl Value {
         match self {
             Value::Int(i) => Some(*i),
             Value::UInt(u) => (*u).try_into().ok(),
-            // 仅接受无损整数（100.0→100；100.5/越界→None）
+            // Accept lossless integers only (100.0 -> 100; 100.5/out-of-range -> None)
             Value::Float(f)
                 if f.fract() == 0.0 && *f >= i64::MIN as f64 && *f <= i64::MAX as f64 =>
             {
@@ -202,7 +204,8 @@ impl Value {
         match self {
             Value::UInt(u) => Some(*u),
             Value::Int(i) => (*i).try_into().ok(),
-            // 仅接受无损非负整数（100.0→100；100.5/负数/越界→None）
+            // Accept lossless non-negative integers only (100.0 -> 100;
+            // 100.5/negative/out-of-range -> None)
             Value::Float(f) if f.fract() == 0.0 && *f >= 0.0 && *f <= u64::MAX as f64 => {
                 Some(*f as u64)
             }
@@ -519,7 +522,9 @@ mod tests {
         assert!(display.contains("Col: G"));
         assert!(display.contains("Field: DropItemID"));
 
-        // 源格式（追查同名不同格式文件时的判据）：装载方填了才渲染，不填不占位
+        // Source format (the criterion when tracing same-named files of
+        // different formats): rendered only when the loader set it, absent
+        // otherwise
         let with_format = SourceLocation::new("config/Item.xlsx").with_format("excel");
         assert_eq!(with_format.format.as_deref(), Some("excel"));
         assert_eq!(with_format.display(), "config/Item.xlsx | Format: excel");

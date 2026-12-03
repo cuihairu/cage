@@ -44,7 +44,7 @@ pub enum FieldType {
     Object(IndexMap<String, FieldType>),
     /// Tagged union: a flat object whose `tag` key selects one branch, and
     /// only the selected branch's payload fields may appear alongside it
-    /// (回流-6, the Luban abstract-bean `$type` polymorphism).
+    /// (reflow-6, the Luban abstract-bean `$type` polymorphism).
     ///
     /// Canonical YAML/JSON schema syntax (adjacently tagged like every other
     /// kind):
@@ -63,7 +63,7 @@ pub enum FieldType {
     /// `Damage` branch; `buff_id` (a Heal-only key) on a `$type: Damage`
     /// object is rejected. Sources carrying native objects (JSON/YAML)
     /// express this directly; flat table sources stay on the enum + optional
-    /// payload-column workaround until structure building (回流-5).
+    /// payload-column workaround until structure building (reflow-5).
     TaggedUnion(Box<TaggedUnion>),
     /// Map with typed keys and values: `map<K, V>`.
     ///
@@ -172,7 +172,7 @@ impl FieldType {
 }
 
 /// Tagged-union payload: the discriminant key plus one field-type map per
-/// branch — the L2 type-safety face of the Luban `$type` polymorphism (回流-6).
+/// branch — the L2 type-safety face of the Luban `$type` polymorphism (reflow-6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaggedUnion {
     /// Object key carrying the discriminant (Luban `$type`, five-case `kind`).

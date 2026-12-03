@@ -405,7 +405,7 @@ mod tests {
     }
 }
 
-/// Live-server tests (design §45 落地 2026-10-13): they run only when
+/// Live-server tests (design §45 landed 2026-10-13): they run only when
 /// `CAGE_DB_TEST_MYSQL_DSN` names a reachable database whose user may
 /// create tables — otherwise they skip, keeping the gate server-free.
 /// Self-contained: the schema is created and dropped per run, all on

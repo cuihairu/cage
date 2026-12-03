@@ -475,7 +475,7 @@ fn meta_sheet_grid_decodes_by_its_name_row() {
     );
 }
 
-/// Multi-row records (回流-5, design §51 Q6): a top-level column named
+/// Multi-row records (reflow-5, design §51 Q6): a top-level column named
 /// `*waves` in the `##var` row declares a multi-row list — the field name
 /// is the name without the `*`, and the flag lands on the column whose
 /// sub-columns the `##+` row declares.

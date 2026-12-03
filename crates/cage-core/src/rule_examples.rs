@@ -1,15 +1,22 @@
-//! Rule 人话层的正反例试算（评审 P1-4）。
+//! Trial evaluation of a rule's positive/negative examples (review P1-4).
 //!
-//! 一条规则的机器逻辑（`assert`）之外，策划还应能填中文标题、业务说明与
-//! **正反例**——正例（这条规则应满足的样例行）与反例（该被拦的样例行）。
-//! 本模块把正反例变成可执行的试算：用同一套表达式引擎对样例行求值，回
-//! 答每个例「期望 vs 实际」，策划在编辑器一键就能确认规则写得对不对。
+//! Beyond a rule's machine logic (`assert`), the designer can also fill in a
+//! Chinese title, a business description, and **positive/negative examples**
+//! — positive (sample rows the rule should hold on) and negative (sample
+//! rows that should be rejected). This module turns the examples into an
+//! executable trial run: it evaluates each sample row with the same
+//! expression engine and answers "expected vs actual" for every example, so
+//! the designer can confirm with one click in the editor that a rule is
+//! written correctly.
 //!
-//! 试算是**提示性**的（不进校验主链、不影响 canonical 形状）：样例行只是
-//! 人写的例子，不是生产数据。校验主链的语义（L6）仍只看真实数据行。
+//! Trial runs are **advisory** (not part of the main validation chain, and
+//! they do not affect the canonical shape): sample rows are hand-written
+//! examples, not production data. The semantics of the main validation
+//! chain (L6) still look only at real data rows.
 //!
-//! [`check_examples`] 不会修改任何东西；`examples` 字段本身只作为
-//! `ExpressionRule` 的可选人话层随契约原样承载（`schema::RuleExample`）。
+//! [`check_examples`] modifies nothing; the `examples` field itself is only
+//! carried through the contract verbatim as an optional human layer of
+//! `ExpressionRule` (`schema::RuleExample`).
 
 use crate::schema::{ExpressionRule, RuleExample};
 use crate::validation::expr::{self, Outcome};
@@ -17,32 +24,36 @@ use crate::value::{Row, SourceLocation, TypedValue, Value};
 use indexmap::IndexMap;
 use serde::Serialize;
 
-/// 期望结果：正例
+/// Expected result: positive example.
 pub const EXPECT_PASS: &str = "pass";
-/// 期望结果：反例
+/// Expected result: negative example.
 pub const EXPECT_VIOLATE: &str = "violate";
 
-/// 一条正/反例的试算结果。
+/// The trial-run result of one positive/negative example.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ExampleCheck {
-    /// 该例在 `rule.examples` 中的下标（0-based）
+    /// The index of this example in `rule.examples` (0-based).
     pub index: usize,
-    /// 策划写的期望结果（`"pass"` / `"violate"`）
+    /// The expected result written by the designer (`"pass"` / `"violate"`).
     pub expected: String,
-    /// 引擎算出的结果：`"pass"` / `"violate"` / `"invalid"`（例本身写错）/
-    /// `"unparseable"`（assert 解析不了）
+    /// The result computed by the engine: `"pass"` / `"violate"` /
+    /// `"invalid"` (the example itself is malformed) / `"unparseable"` (the
+    /// assert cannot be parsed).
     pub actual: String,
-    /// 是否符合期望
+    /// Whether the actual result matches the expectation.
     pub ok: bool,
-    /// 人话备注（例写错或 assert 解析失败时是原因）
+    /// Human-readable note (the reason when the example is malformed or the
+    /// assert fails to parse).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }
 
-/// 对一条规则的全部正反例试算，按 `examples` 顺序返回。
+/// Trial-runs all positive/negative examples of a rule, returned in
+/// `examples` order.
 ///
-/// 结果映射沿用 L6 的语义：样例行中缺/为 null 的字段视为「规则说不上」
-/// （通过），类型不可比视为违反。
+/// The result mapping follows L6's semantics: a field missing or null in the
+/// sample row counts as "the rule says nothing" (passes); an incomparable
+/// type counts as a violation.
 pub fn check_examples(rule: &ExpressionRule) -> Vec<ExampleCheck> {
     let Some(examples) = &rule.examples else {
         return Vec::new();
@@ -111,8 +122,10 @@ fn check_one(index: usize, ex: &RuleExample, assert_text: &str) -> ExampleCheck 
     }
 }
 
-/// 样例行 JSON 对象 → 求值用的 Row（仅值、无源位置信息）。
-/// 不是 JSON 对象时返回 `None`（例本身写错，不是规则问题）。
+/// Sample-row JSON object -> the `Row` used for evaluation (values only, no
+/// source-location info).
+/// Returns `None` when it is not a JSON object (the example itself is
+/// malformed, not a problem with the rule).
 fn example_row(json: &serde_json::Value, index: usize) -> Option<Row> {
     let obj = json.as_object()?;
     let mut fields: IndexMap<String, TypedValue> = IndexMap::new();
@@ -285,7 +298,8 @@ mod tests {
             examples: None,
         };
         let v = serde_json::to_value(&rule).unwrap();
-        // 契约向后兼容：没有就整个省掉，老 Schema 一字节不变。
+        // Contract backward compatibility: absent means fully omitted, so an
+        // old Schema stays byte-for-byte unchanged.
         assert_eq!(v, json!({ "name": "r", "assert": "a <= b" }));
     }
 }

@@ -1,7 +1,7 @@
 //! Versioned, language-agnostic JSON IPC protocol for Cage validation plugins.
 //!
 //! This crate is the *wire contract* for out-of-process validation plugins
-//! (design §17 / review `2026-10-22-schema-workbench-python-plugins.md` §四).
+//! (design §17 / review `2026-10-22-schema-workbench-python-plugins.md` §4).
 //! It deliberately carries only plain data (`serde_json::Value` for the
 //! schema/options payload) so that any host language — Rust, Python, JS, Go —
 //! can speak the same protocol without sharing types.
@@ -40,7 +40,7 @@
 //! ```
 //!
 //! and never parses source files or re-implements type coercion itself
-//! (review §二: "Python 插件不应该自行打开 Monster.xlsx").
+//! (review §2: "Python plugins must not open Monster.xlsx themselves").
 
 use serde::{Deserialize, Serialize};
 

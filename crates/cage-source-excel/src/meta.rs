@@ -337,7 +337,7 @@ impl ExcelSourceAdapter {
                 0
             };
 
-            // Multi-row records (回流-5, design §51 Q6): a top-level column
+            // Multi-row records (reflow-5, design §51 Q6): a top-level column
             // declared `*name` in the `##var` row folds contiguous data rows
             // into a `Value::Array` of the nested objects its sub-columns
             // declare. A row whose every root (non-multi-row) field is empty
@@ -812,7 +812,7 @@ impl ExcelSourceAdapter {
             ))
             .trim()
             .to_string();
-            // A `*name` header declares a multi-row list (回流-5 Q6): the `*`
+            // A `*name` header declares a multi-row list (reflow-5 Q6): the `*`
             // is a layout modifier, not part of the field name.
             let name = name
                 .strip_prefix('*')

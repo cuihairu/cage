@@ -1,4 +1,4 @@
-//! Configuration Snapshot（八个概念 #7）: self-contained build artifact.
+//! Configuration Snapshot (eight concepts #7): self-contained build artifact.
 //!
 //! A snapshot packages ONE profile view of a build — the build manifest, the
 //! canonical (profile-projected) schema, the generated artifacts partitioned
@@ -7,7 +7,7 @@
 //!
 //! ```text
 //! snapshot/<profile>-<build_id[..12]>/
-//! ├── manifest.json   # the build manifest (authoritative 账本)
+//! ├── manifest.json   # the build manifest (authoritative ledger)
 //! ├── schema.json     # canonical schema of the profile view
 //! ├── data/…          # data artifacts (json/csv/msgpack)
 //! ├── generated/…     # code artifacts
@@ -130,7 +130,7 @@ pub struct SnapshotReport {
     pub mismatches: Vec<String>,
 }
 
-/// Load-time verification entry（服务器启动加载校验）: re-hashes every file
+/// Load-time verification entry (server-startup load check): re-hashes every file
 /// the ledger lists, flags tampered / missing / unreadable ones, and flags
 /// unexpected files (snapshot growth or tampering).
 pub fn verify_snapshot(dir: &Path) -> Result<SnapshotReport, String> {

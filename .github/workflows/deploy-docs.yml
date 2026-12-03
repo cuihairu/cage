@@ -1,5 +1,5 @@
-# Cage 文档站——VitePress 构建并部署至 GitHub Pages
-# 线上地址：https://cuihairu.github.io/cage/
+# Cage docs site -- built with VitePress and deployed to GitHub Pages.
+# Live at: https://cuihairu.github.io/cage/
 name: Deploy Docs
 
 on:

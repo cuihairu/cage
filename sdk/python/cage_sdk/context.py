@@ -1,6 +1,6 @@
 """The plugin-facing context object: the four read/report capabilities.
 
-Review §二 pins the first-version capability list at exactly four APIs —
+Review section 2 pins the first-version capability list at exactly four APIs --
 ``ctx.table()`` / ``ctx.schema()`` / ``ctx.error()/warning()`` /
 ``ctx.options()`` — all read-only except the controlled diagnostic writes.
 The plugin never opens ``Monster.xlsx`` itself and never writes data back;

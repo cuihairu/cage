@@ -131,7 +131,7 @@ pub(crate) fn run_list_envs(path: &str, no_cache: bool) -> Result<Value, String>
         for (env, fields) in &t.env_overrides {
             let mut field_map = serde_json::Map::new();
             for (field, patch) in fields {
-                // FieldOverride 只带覆盖到的约束键，序列化即差异本身
+                // FieldOverride only carries the constraint keys it overrides; serializing it is the diff itself
                 field_map.insert(
                     field.clone(),
                     serde_json::to_value(patch).unwrap_or(Value::Null),
@@ -169,7 +169,7 @@ pub(crate) fn run_build_dry_run(
     no_cache: bool,
 ) -> Result<Value, String> {
     let root = resolve_root(path)?;
-    // 与 build_project 相同的顺序：先校验（失败给结构化错误，不进入生成）
+    // Same order as build_project: validate first (on failure return a structured error, no generation)
     let outcome = validate_project(&root, level, env, profile, no_cache)?;
     if outcome.diagnostics.has_errors() {
         let errors: Vec<Value> = outcome
@@ -209,8 +209,8 @@ pub(crate) fn run_build_dry_run(
     let (schema_hash, source_hash) =
         ManifestGenerator::input_hashes(&schema, &normalized, source_extra.as_deref());
 
-    // 逐 target 生成到内存——与 cage build 同一份 generate_target_items，
-    // 只是不调用写盘路径。
+    // Generate per target into memory -- the same generate_target_items as
+    // cage build, just without invoking the disk-write path.
     let mut artifacts: Vec<(String, Vec<u8>, String, Option<String>)> = Vec::new();
     for target in &build_profile.targets {
         let items = match generate_target_items(target, &schema, &normalized, &schema_hash, &root) {
@@ -243,7 +243,7 @@ pub(crate) fn run_build_dry_run(
             artifacts.push((rel_path, content, target.format.clone(), table));
         }
     }
-    // 与真实构建一致的规范顺序（路径排序）
+    // Canonical order matching the real build (sorted by path)
     artifacts.sort_by(|a, b| a.0.cmp(&b.0));
 
     let version = env!("CARGO_PKG_VERSION").to_string();

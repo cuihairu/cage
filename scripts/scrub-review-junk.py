@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
-"""清洗 LLM 分享页 / 浏览器抽取文本里的残渣，供 docs/review/ 落地前使用。
+"""Scrub junk out of LLM share-page / browser-extracted text, for use before landing docs/review/.
 
-背景：分享链（chatgpt.com/s/...）抽取出的文本尾部常带 HTML/JSX 残渣——
-`<Cite refs={[...`、`image_group{...}`、`[碎片补充]` 段落、pandoc 转义
-（`C\\#`）与 `turnNNNsearchNNN` 引用 token。这些残渣进 vitepress 会把
-Vue 模板编译炸掉（曾导致文档站构建失败），所以落地评审文档前必须先过一遍。
+Background: text extracted from share links (chatgpt.com/s/...) often carries
+HTML/JSX junk at the tail -- `<Cite refs={[...`, `image_group{...}`,
+fragment-marker sections, pandoc escapes (`C\\#`), and `turnNNNsearchNNN`
+citation tokens. Once this junk reaches vitepress it blows up the Vue template
+compilation (it has already broken the docs-site build once), so a review doc
+must pass through here before it is landed.
 
-用法：
-    # 清洗到标准输出
+Usage:
+    # scrub to stdout
     scripts/scrub-review-junk.py extract.txt > clean.md
-    # 写文件
+    # write to a file
     scripts/scrub-review-junk.py extract.txt -o docs/review/xxx.md
-    # 只检查（CI / 落地后自检），有残渣退出码 1
+    # check only (CI / post-landing self-check); exits 1 when junk is found
     scripts/scrub-review-junk.py --check docs/review/xxx.md
 
-清洗规则（见 RULES）：
-  1. 丢掉 `[碎片补充]` 段落（抽取器把正文重复切碎，内容与正文重合且常截断）；
-  2. 丢掉 `=====` 分隔行、`<Cite ...>` / `refs={[` / `image_group` 行；
-  3. 去掉行内 `turnNNNsearchNNN` / `turnNNNviewNNN` 引用 token；
-  4. 还原 pandoc 转义 `\\#` `\\.` `\\(` 等；
-  5. 压缩连续空行。
+Scrub rules (see RULES):
+  1. Drop fragment-marker sections (the extractor repeatedly shreds the body;
+     that content overlaps the body and is usually truncated).
+  2. Drop `=====` separator lines and `<Cite ...>` / `refs={[` / `image_group` lines.
+  3. Remove inline `turnNNNsearchNNN` / `turnNNNviewNNN` citation tokens.
+  4. Restore pandoc escapes such as `\\#` `\\.` `\\(`.
+  5. Collapse consecutive blank lines.
 
-退出码：0 正常；1 --check 发现残渣；2 用法/文件错误。
+Exit codes: 0 ok; 1 --check found junk; 2 usage/file error.
 """
 
 from __future__ import annotations
@@ -31,7 +34,7 @@ import re
 import sys
 from pathlib import Path
 
-# --check 与清洗共用的残渣模式：(名字, 正则, 说明)
+# Junk patterns shared by --check and the scrub: (name, regex, description)
 RULES: list[tuple[str, re.Pattern[str], str]] = [
     (
         "jsx-cite",
@@ -70,10 +73,10 @@ RULES: list[tuple[str, re.Pattern[str], str]] = [
     ),
 ]
 
-# 不可见字符：私用区（U+E000–U+F8FF 引用上标）、BOM、零宽族
+# Invisible characters: private-use area (U+E000-U+F8FF citation superscripts), BOM, zero-width family
 INVISIBLE = re.compile(r"[\ue000-\uf8ff\ufeff\u200b-\u200f]")
 
-# 清洗期丢掉的整行（比 RULES 更宽：允许前面还有 JSON 尾巴）
+# Whole lines dropped while scrubbing (broader than RULES: tolerates a JSON tail up front)
 DROP_LINE = re.compile(
     r"""^\s*(?:
         ={3,}                                # 分隔线
@@ -87,18 +90,18 @@ DROP_LINE = re.compile(
 )
 
 INLINE_DROP = [
-    # token 后面常跟一个空格（"...。turnNNNsearchNNN Cage 的..."），一起吃掉
+    # A token is usually followed by one space ("...turnNNNsearchNNN Cage ..."), eat it too
     re.compile(r"\bturn\d+(?:search|view|news|image|img|finance)?\d*\b ?"),
     re.compile(r"\bcite:?\s*turn\d+\w*"),
     re.compile(r"\bimage_group\b\s*[\{\\].*$"),
 ]
 
-# pandoc 反斜杠转义：只还原 ASCII 标点，避免动到代码里的合法转义
+# Pandoc backslash escapes: restore ASCII punctuation only, so legitimate escapes inside code are untouched
 UNESCAPE = re.compile(r"\\([#\.\-\(\)\[\]_*+!`])")
 
 
 def strip_fragments(text: str) -> str:
-    """丢掉 `[碎片补充]` 段落：从标记到下一个 `=====` 或文件末尾。"""
+    """Drop fragment-marker sections: from the marker to the next `=====` or end of file."""
     out: list[str] = []
     skipping = False
     for line in text.splitlines():
@@ -126,7 +129,7 @@ def scrub(text: str) -> str:
         line = UNESCAPE.sub(r"\1", line)
         line = line.rstrip()
         kept.append(line)
-    # 压缩连续空行
+    # Collapse consecutive blank lines
     result: list[str] = []
     for line in kept:
         if line == "" and result and result[-1] == "":

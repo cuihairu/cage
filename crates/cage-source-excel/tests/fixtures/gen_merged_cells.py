@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Generate merged_cells.xlsx — T2.4 合并单元格夹具（纯标准库，可复现）。
+"""Generate merged_cells.xlsx -- the T2.4 merged-cell fixture (stdlib only, reproducible).
 
-布局刻意打乱两处，逼出真实寻址/填充逻辑：
-- 有数据区从 B2 起（used range 不落在 A1）：行列定位必须按 sheet 网格报，
-  而不是按 range 内偏移；
-- D3:D4 纵向合并（D4 在 XML 里无值，与 Excel 存盘一致）：D4 所在行
-  必须取锚点 D3 的值。
+Two layout details are deliberately scrambled to force out real addressing/fill logic:
+- The data area starts at B2 (the used range does not land on A1): row/column
+  addressing must be reported on the sheet grid, not as an offset within the range;
+- D3:D4 are merged vertically (D4 has no value in the XML, matching Excel saves):
+  the row holding D4 must take the anchor value from D3.
 
-列：B=id C=name D=type E=price F=note（F 列仅在 F5 有值，保证 F 在 used range 内）。
+Columns: B=id C=name D=type E=price F=note (column F only has a value in F5, keeping F inside the used range).
 """
 import zipfile
 from pathlib import Path
@@ -51,7 +51,7 @@ SHEET = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 
 def main() -> None:
-    # 固定时间戳：同一脚本产出字节级一致的夹具
+    # Fixed timestamp: the same script produces a byte-identical fixture
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, content in (
             ("[Content_Types].xml", CONTENT_TYPES),

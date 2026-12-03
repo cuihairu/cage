@@ -1,4 +1,5 @@
-//! Schema 编辑器交换模型（第三阶段 Web UI / Schema Editor 的 core 侧契约）.
+//! Schema editor exchange model (the core-side contract for the phase-three
+//! Web UI / Schema Editor).
 //!
 //! The editor never parses or renders YAML itself: it exchanges the
 //! canonical JSON shape (the same shape Configuration Snapshots store as

@@ -528,7 +528,7 @@ fn l2_nullable_field_accepts_null_without_weakening_the_type() {
     ));
     let vs = validated(schema);
 
-    // 回流-2: a present Null is accepted on a nullable typed field.
+    // reflow-2: a present Null is accepted on a nullable typed field.
     let doc = doc_with(
         "Item",
         vec![row(0, &[("id", Value::UInt(1)), ("note", Value::Null)])],
@@ -850,7 +850,7 @@ fn value_matches_type_covers_every_family() {
     assert!(value_matches_type(&Value::Int(1), &FieldType::Int8));
     assert!(value_matches_type(&Value::UInt(1), &FieldType::UInt64));
     assert!(value_matches_type(&Value::Float(1.5), &FieldType::Float32));
-    // 回流-4: the number tower unifies upward — an integer value is a
+    // reflow-4: the number tower unifies upward — an integer value is a
     // valid float (an Excel whole-number cell loads as `Int`).
     assert!(value_matches_type(&Value::Int(2), &FieldType::Float32));
     assert!(value_matches_type(&Value::UInt(2), &FieldType::Float64));
@@ -867,7 +867,7 @@ fn value_matches_type_covers_every_family() {
     // an integer field.
     assert!(!value_matches_type(&Value::Float(1.5), &FieldType::Int32));
     assert!(!value_matches_type(&Value::Float(1.5), &FieldType::UInt32));
-    // 回流-6: tagged union — the discriminant selects a branch and only
+    // reflow-6: tagged union — the discriminant selects a branch and only
     // that branch's payload keys may appear, each with a matching type.
     let tu = FieldType::TaggedUnion(Box::new(crate::schema::TaggedUnion {
         tag: "$type".to_string(),

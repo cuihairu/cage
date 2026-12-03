@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# cage web 端到端冒烟（第三阶段 W4 + U1 状态面 + U2a 产物 + U2b 投影
-#   + U3 快照/对比/registry）：编辑 → 校验 → 保存 → cage build 复现
-#   → 状态页（新鲜度 + up-to-date + 产物账本 + 快照 + 分层 diff）
-#   → 目录 schema 409 拒写 + profile 投影。
-# 演示对象是 examples/web-demo/（单文件 schema），全部写操作发生在拷贝上，
-# 脚本本身不脏仓库；真实命令逐条打印，任一步失败立即退出。
-# 用法：bash examples/web-smoke.sh        （默认 cargo build 后取 target/debug/cage）
-#       CAGE_BIN=/path/to/cage bash examples/web-smoke.sh
+# cage web end-to-end smoke (phase 3 W4 + U1 status face + U2a artifacts +
+#   U2b projection + U3 snapshot/diff/registry): edit -> validate -> save ->
+#   cage build reproduction -> status page (freshness + up-to-date + artifact
+#   ledger + snapshots + layered diff) -> directory schema 409 refusal +
+#   profile projection.
+# The demo subject is examples/web-demo/ (single-file schema); all writes land
+# on copies, the script never dirties the repo; real commands are printed one
+# by one and any step failure exits immediately.
+# Usage: bash examples/web-smoke.sh        (after a default cargo build, uses target/debug/cage)
+#        CAGE_BIN=/path/to/cage bash examples/web-smoke.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +24,7 @@ fi
 
 step() { printf '\n============================================================\n==> %s\n============================================================\n' "$*"; }
 
-# 动态端口 + 就绪轮询（最多 10s），避免固定端口冲突
+# Dynamic port + readiness polling (up to 10s) to avoid fixed-port conflicts
 pick_port() {
   python3 - <<'PY'
 import socket
@@ -47,7 +49,8 @@ sys.exit(1)
 PY
 }
 
-# 编辑器会话：GET 文档 → 加 stack_size 字段 → 校验 → 保存；全部断言在 Python 内
+# Editor session: GET document -> add the stack_size field -> validate ->
+# save; all assertions live inside the Python
 editor_session() {
   python3 - "$1" "$2" <<'PY'
 import json, sys, urllib.request, urllib.error
@@ -69,13 +72,14 @@ def assert_true(cond, msg):
     if not cond:
         sys.exit(f"ASSERT FAIL: {msg}")
 
-# 1) 装载文档
+# 1) Load the document
 status, doc = req("GET", "/api/schema")
 assert_true(status == 200 and doc["ok"], f"GET /api/schema: {status} {doc}")
 assert_true("Item" in doc["schema"]["tables"], "merged schema must contain Item")
 assert_true(doc["project"] == "web-demo", f"project: {doc.get('project')}")
 
-# 2) 编辑：加可选字段 stack_size（UInt8 + min 1 + 默认 1），保持文档 canonical
+# 2) Edit: add the optional field stack_size (UInt8 + min 1 + default 1),
+# keeping the document canonical
 fields = doc["schema"]["tables"]["Item"]["fields"]
 fields["stack_size"] = {
     "name": "stack_size",
@@ -85,13 +89,13 @@ fields["stack_size"] = {
     "min": 1,
 }
 
-# 3) 校验：编辑态 E1701 + L1 应通过
+# 3) Validate: the edited state should pass E1701 + L1
 status, v = req("POST", "/api/validate", doc["schema"])
 assert_true(status == 200, f"validate status: {status}")
 assert_true(v["ok"], f"validate must pass, got: {v}")
 assert_true(v["diagnostics"] == [], f"no diagnostics expected: {v}")
 
-# 4) 保存：canonical YAML 写回 schema.yaml
+# 4) Save: canonical YAML written back to schema.yaml
 status, s = req("POST", "/api/schema", doc["schema"])
 assert_true(status == 200 and s["ok"], f"save: {status} {s}")
 assert_true(s["save_target"].endswith("schema.yaml"), f"target: {s.get('save_target')}")
@@ -100,7 +104,7 @@ print(f"editor session ok: validate passed, saved {s['bytes']} bytes to {s['save
 PY
 }
 
-# 状态页会话（U1）：页面 → /api/status 新鲜度 → /api/build up-to-date
+# Status page session (U1): page -> /api/status freshness -> /api/build up-to-date
 status_session() {
   python3 - "$1" <<'PY'
 import json, sys, urllib.parse, urllib.request, urllib.error
@@ -140,11 +144,11 @@ def assert_true(cond, msg):
     if not cond:
         sys.exit(f"ASSERT FAIL: {msg}")
 
-# 1) 页面本体（GET /status 会被重定向到 /status/，urlopen 自动跟随）
+# 1) The page itself (GET /status is redirected to /status/, urlopen follows)
 status, html = req_raw("GET", "/status/")
 assert_true(status == 200 and "项目状态" in html, f"status page: {status}")
 
-# 2) 状态：校验通过 + client 构建新鲜（上一步刚 cage build 过）
+# 2) Status: validation passed + client build fresh (cage build ran in the previous step)
 status, v = req("GET", "/api/status?profile=client")
 assert_true(status == 200 and v["ok"], f"GET /api/status: {status} {v}")
 assert_true(v["validation"]["ok"], f"validation must pass: {v['validation']}")
@@ -153,11 +157,11 @@ assert_true(client["fresh"], f"client build must be fresh: {client}")
 assert_true(client["last_build_profile"] == "client", f"manifest owner: {client}")
 assert_true(len(client["build_id"]) >= 12, f"build_id present: {client}")
 
-# 3) API 构建：同一 build 管线，已是最新 → up_to_date
+# 3) API build: the same build pipeline, already current -> up_to_date
 status, b = req("POST", "/api/build", {"profile": "client"})
 assert_true(status == 200 and b["ok"] and b["up_to_date"], f"build: {status} {b}")
 
-# 4) 产物（U2a）：manifest 账本列表 + 验哈希伺服
+# 4) Artifacts (U2a): manifest ledger listing + hash-verified serving
 status, arts = req("GET", "/api/artifacts?profile=client")
 assert_true(status == 200 and arts["ok"], f"GET /api/artifacts: {status} {arts}")
 assert_true(arts["manifest_profile"] == "client", f"owner: {arts}")
@@ -168,7 +172,8 @@ assert_true(status == 200 and len(raw) > 0, f"artifact serve {rel}: {status}")
 status, raw = req("GET", "/api/artifact?path=schema.yaml")
 assert_true(status == 404, f"non-ledgered path must 404, got {status}")
 
-# 5) 快照（U3）：打包 → 列表自验 → 对比（同输入 = 同字节 → 零差异）
+# 5) Snapshot (U3): pack -> list with self-verify -> diff (same input = same
+# bytes -> zero differences)
 status, pack = req("POST", "/api/snapshot", {"profile": "client"})
 assert_true(status == 200 and pack["ok"], f"POST /api/snapshot: {status} {pack}")
 snap_dir = pack["snapshot_dir"]
@@ -183,12 +188,13 @@ assert_true(d["files"]["added"] == [] and d["files"]["removed"] == [] and d["fil
             f"identical inputs diff to nothing: {d}")
 assert_true(d["roots"]["build_id"]["from"] == d["roots"]["build_id"]["to"], f"roots: {d}")
 
-# 6) registry（U3）：demo 工程未配置 [registry] → 空列表 + note
+# 6) registry (U3): the demo project has no [registry] configured -> empty
+# list + note
 status, reg = req("GET", "/api/registry")
 assert_true(status == 200 and reg["ok"], f"GET /api/registry: {status} {reg}")
 assert_true(reg["packages"] == [] and "registry" in reg.get("note", ""), f"registry: {reg}")
 
-# 7) 数据面板（策划界面 P0）：表清单 + 行分页 + 隐藏表 404
+# 7) Data panel (designer UI P0): table list + row pagination + hidden table 404
 status, ts = req("GET", "/api/tables?profile=client")
 assert_true(status == 200 and ts["ok"], f"GET /api/tables: {status} {ts}")
 names = [t["name"] for t in ts["tables"]]
@@ -200,7 +206,8 @@ assert_true(len(t["columns"]) >= 1 and len(t["primary_key"]) >= 1, f"columns/pk:
 status, t = req("GET", "/api/table?name=Ghost")
 assert_true(status == 404, f"hidden table must 404, got {status}")
 
-# 8) 上传替换（策划界面 P0）：整文件原子替换 + 校验不过不落盘
+# 8) Upload replace (designer UI P0): whole-file atomic replace + nothing is
+# written when validation fails
 target = urllib.parse.quote(names[0])
 good = json.dumps({names[0]: [{"id": 1, "name": "uploaded"}]}).encode()
 status, t = req_raw("POST", f"/api/upload?name={target}", good)
@@ -217,7 +224,8 @@ print("status session ok: page served, client fresh, rebuild up-to-date, artifac
 PY
 }
 
-# 目录 schema 409：多文件工程（schemas/）编辑器拒写 + U2b profile 投影
+# Directory schema 409: the editor refuses to write a multi-file project
+# (schemas/) + U2b profile projection
 dir_refuse() {
   python3 - "$1" "$2" <<'PY'
 import json, sys, urllib.request, urllib.error, pathlib
@@ -240,13 +248,15 @@ def assert_true(cond, msg):
     if not cond:
         sys.exit(f"ASSERT FAIL: {msg}")
 
-# 1) 目录 schema 裸文档仍 409 拒写（无来源索引不放行）
+# 1) A bare directory-schema document still gets a 409 refusal (no sources
+# index, no write allowed)
 body = json.dumps({"tables": {}, "enums": {}, "metadata": None})
 status, payload = req("POST", "/api/schema", json.loads(body))
 assert_true(status == 409 and "directory" in payload["error"],
             f"directory must 409: {status} {payload}")
 
-# 2) 多文件增量保存：GET 附带 sources 索引 → 改一字段 → 只写目标文件
+# 2) Multi-file incremental save: GET comes with the sources index -> change
+# one field -> only the owning file is written
 status, doc = req("GET", "/api/schema")
 assert_true(status == 200 and doc["ok"] and "sources" in doc, f"GET /api/schema: {status}")
 src = doc["sources"]
@@ -256,7 +266,8 @@ def disk(f):
     return (root / f).read_bytes()
 before = {f["file"]: disk(f["file"]) for f in src["files"]}
 
-# 过期索引（先改 shop.yaml 再用旧 revision 保存）→ 409 拒写且一字节不动
+# Stale index (edit shop.yaml first, then save with the old revision) -> 409
+# refusal without touching a single byte
 shop_path = root / "schemas/shop.yaml"
 pristine = shop_path.read_bytes()
 shop_path.write_bytes(pristine + b"\n# concurrent edit\n")
@@ -268,7 +279,8 @@ assert_true(shop_path.read_bytes() == pristine + b"\n# concurrent edit\n",
             "a refused save must not write anything")
 shop_path.write_bytes(pristine)
 
-# 改 Item.price.max（归属 schemas/item.yaml）→ 保存只重写该文件
+# Change Item.price.max (owned by schemas/item.yaml) -> the save rewrites
+# only that file
 schema = doc["schema"]
 schema["tables"]["Item"]["fields"]["price"]["max"] = 123456
 status, payload = req("POST", "/api/schema",
@@ -285,7 +297,7 @@ for f, b in before.items():
 assert_true(b"max: 123456.0" in shop_path.parent.joinpath("item.yaml").read_bytes(),
             "the edited field landed in the owner file")
 
-# 3) U2b 投影：internal_note 是 server-only 字段
+# 3) U2b projection: internal_note is a server-only field
 status, doc = req("GET", "/api/schema?profile=client")
 assert_true(status == 200 and doc["ok"], f"GET /api/schema?profile=client: {status}")
 assert_true(doc["projection"]["profile"] == "client", f"projection owner: {doc.get('projection')}")
@@ -351,13 +363,15 @@ status_session "$PORT"
 echo "\$ kill \$WEB_PID"
 kill "$WEB_PID"
 wait "$WEB_PID" 2>/dev/null || true
-# 快照包落在 build/snapshot/ 下，而第 6 步比较的是 build 树的确定性
-# 字节——清掉派生包，让下一步面对未打包的纯净构建树。
+# Snapshot packages land under build/snapshot/, while step 6 compares the
+# deterministic bytes of the build tree -- remove the derived packages so the
+# next step faces an unpacked, clean build tree.
 rm -rf "$WORK/demo/build/snapshot"
 
 step "[6/7] 确定性复现：同一 canonical schema 重建两次，产物树逐字节一致"
-# 两次都从全新构建取哈希：第 5 步的上传替换过源数据，第一颗哈希
-# 不能复用旧构建树（否则比的是「源变了」，不是确定性）。
+# Take the hash from a fresh build both times: the step 5 upload replaced
+# source data, so the first hash must not reuse the old build tree (otherwise
+# the comparison measures "sources changed", not determinism).
 rm -rf "$WORK/demo/build"
 "$CAGE_BIN" build "$WORK/demo" --profile client >/dev/null
 hash_tree "$WORK/demo/build" > "$WORK/h1.txt"

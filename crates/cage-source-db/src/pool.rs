@@ -1,4 +1,4 @@
-//! Process-wide connection pools (design §45 留待实现期 → 落地
+//! Process-wide connection pools (design §45 deferred → landed
 //! 2026-10-13): one pool per DSN, shared by every fetch / introspect in
 //! the process, so a build with N sources against one server opens one
 //! connection instead of N. mysql rides the driver's own `Pool`;

@@ -854,7 +854,7 @@ pub(crate) fn effective_validation(
 /// Profile-aware validation runs on the FULL schema/document with the
 /// active profile in the validation context: E9006 fires when the
 /// projection would silently drop a structurally required field (Profile
-/// 语义化——报冲突码而非静默过滤), and every table's data stays checked —
+/// semantics -- report a conflict code rather than silently filtering), and every table's data stays checked —
 /// profiles gate runtime views, not data quality. `visible_tables` (from
 /// the filtered document) only feeds the summary count.
 pub(crate) fn validate_project(
@@ -1356,7 +1356,7 @@ mod tests {
     }
 
     /// Manifest paths are trusted only when normalized and relative
-    /// (review 2026-10-18 表一#1).
+    /// (review 2026-10-18 Table 1 #1).
     #[test]
     fn manifest_rel_path_is_safe_accepts_only_normalized_relative_paths() {
         assert!(manifest_rel_path_is_safe("build/client/Item.json"));
@@ -1694,7 +1694,7 @@ mod tests {
 
     #[test]
     fn parse_mcp_subcommand() {
-        // 不带 --stdio 只打印工具清单（人看的），带了才起 server。
+        // Without --stdio, only print the tool list (for humans); with it, start the server.
         let cli = Cli::try_parse_from(["cage", "mcp"]).expect("parse mcp");
         assert_eq!(describe(&cli.command), "mcp false");
         let cli = Cli::try_parse_from(["cage", "mcp", "--stdio"]).expect("parse mcp stdio");

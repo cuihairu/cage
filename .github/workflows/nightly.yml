@@ -1,24 +1,31 @@
-# Cage 每日构建分发面：release profile 产出 cage 二进制与 VSCode 扩展
-# VSIX，发布固定 tag `nightly` 的滚动 Release（资产清旧传新，notes 带
-# commit SHA 与构建时间）。
-# daily.yml 是全量验证面（测试 + 文档）；本文件是产物交付面——Release
-# 资产是硬交付，Actions artifacts 只是 run 页临时下载（14 天过期）。
+# Cage nightly delivery face: the release profile produces the cage binary and
+# the VSCode extension VSIX, published as a rolling Release on the fixed tag
+# `nightly` (assets cleared and re-uploaded, notes carry the commit SHA and
+# build time).
+# daily.yml is the full validation face (tests + docs); this file is the
+# artifact delivery face -- Release assets are the hard deliverable, while
+# Actions artifacts are only transient downloads on the run page (expire in 14d).
 #
-# 矩阵（三腿）：linux x86_64 正式腿（CI 全量验证同平台，构建失败即红）；
-# darwin arm64 / windows x86_64 试运行腿（luna 同款 continue-on-error：
-# 平台首飞问题不拖垮夜间绿，构建过得去资产就上 Release，缺哪条腿
-# Release 资产表如实可见）。生产代码零平台分支（唯一 #[cfg(unix)] 在
-# 测试），纯 cargo build，runner 预装工具链即可。
+# Matrix (three legs): linux x86_64 is the official leg (same platform as the
+# CI full validation; a build failure goes red); darwin arm64 and windows
+# x86_64 are trial legs (continue-on-error, as in luna: a first-flight problem
+# on the platform must not sink the nightly green; if the build passes the
+# asset lands on the Release, and the asset table shows plainly which leg is
+# missing). Production code has zero platform branches (the only #[cfg(unix)]
+# is in tests), plain cargo build, and the runner's preinstalled toolchain
+# suffices.
 #
-# 发布机制（chirp 同款）：tag 固定 `nightly` 不动，每次发布删旧资产再传
-# 新；--prerelease --latest=false 保证滚动构建永不冒充正式版；资产附
-# SHA256SUMS 全量校验单。
+# Publishing mechanism (as in chirp): the tag stays fixed at `nightly`, each
+# publish deletes the old assets and uploads new ones; --prerelease
+# --latest=false keeps a rolling build from ever masquerading as an official
+# release; assets ship with a full SHA256SUMS manifest.
 
 name: Nightly Build
 
 on:
   schedule:
-    # UTC 02:51 = 北京时间 10:51，排在 daily.yml 验证面（02:37）之后
+    # UTC 02:51 = 10:51 Beijing time, scheduled after the daily.yml
+    # validation face (02:37)
     - cron: '51 2 * * *'
   workflow_dispatch:
 
@@ -66,7 +73,7 @@ jobs:
           mkdir stage
           if [ "$RUNNER_OS" = "Windows" ]; then
             cp target/release/cage.exe stage/cage.exe
-            # windows 镜像预装 7-Zip（Git Bash 的 GNU tar 造不了 zip）
+            # the windows image ships 7-Zip (Git Bash's GNU tar cannot make a zip)
             (cd stage && 7z a "../${artifact}.zip" cage.exe >/dev/null)
           else
             cp target/release/cage stage/cage
@@ -79,10 +86,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # VSCode 扩展产物腿：VSIX 随同一 nightly Release 分发（与二进制同一条
-  # 滚动交付面）。continue-on-error 同试运行腿理由——新腿首飞问题（npm /
-  # vsce 供应链故障）不拖垮二进制资产交付；扩展是否可用由 ci.yml / daily.yml
-  # 的扩展门禁（测试 + 打包）判定，红了那里就红。
+  # VSCode extension artifact leg: the VSIX ships with the same nightly
+  # Release (the same rolling delivery face as the binary). continue-on-error
+  # for the same reason as the trial legs -- a first-flight problem on a new
+  # leg (npm / vsce supply-chain outage) must not sink binary asset delivery;
+  # whether the extension works is judged by the extension gate in ci.yml /
+  # daily.yml (tests + packaging), and it goes red there.
   vsix:
     name: VSCode extension (vsix)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
@@ -125,8 +134,9 @@ jobs:
           merge-multiple: true
       - name: Attach install scripts
         run: |
-          # 一键安装脚本随 Release 分发：用户可直接取本仓库脚本或 Release
-          # 资产，二者内容一致
+          # Ship the one-shot install scripts with the Release: users can take
+          # them from this repo or from the Release assets; the content is
+          # identical in both places
           cp scripts/install.sh scripts/install.ps1 dist/
       - name: Generate SHA256SUMS
         run: |

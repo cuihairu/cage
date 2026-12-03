@@ -6,7 +6,7 @@
 //! code validator behind this trait — so Cage Core never has to understand
 //! any specific game's business.
 //!
-//! Execution model (finalized in design §17「插件沙箱方案定稿」): in-process
+//! Execution model (finalized in design §17 "Plugin Sandbox Plan Finalization"): in-process
 //! trait objects for built-ins and embedder-supplied validators today;
 //! third-party distribution moves to dynamic libraries with a C-ABI shim;
 //! untrusted code (Registry) is never executed — see the design doc for the
@@ -343,7 +343,7 @@ struct WorkerRule {
     dir: PathBuf,
     /// The loaded manifest, or the load failure to report at run time — a
     /// missing or unreadable plugin fails validation rather than being
-    /// silently skipped (review §四.2 插件缺失 → 校验失败).
+    /// silently skipped (review §IV.2: missing plugin -> validation failure).
     manifest: Result<PluginManifest, Diagnostics>,
     /// Project options forwarded to the plugin (read-only for it).
     options: serde_json::Value,
@@ -519,10 +519,10 @@ impl GameRuleRegistry {
     /// Enforce the project policy's required-plugin list (review P2-5): every
     /// required id that is not a registered worker is pushed as an
     /// unloadable worker whose run fails with E1602 — a required plugin that
-    /// is absent fails validation instead of passing silently (review §六.1
-    /// 「CI 构建通过但实际缺失必需插件」). Ids already registered (even with a
-    /// broken manifest) are not duplicated; their own load failure is the
-    /// diagnostic.
+    /// is absent fails validation instead of passing silently (review §VI.1
+    /// "CI build passes but a required plugin is actually missing"). Ids
+    /// already registered (even with a broken manifest) are not duplicated;
+    /// their own load failure is the diagnostic.
     pub fn require_plugins(&mut self, root: impl AsRef<Path>, required: &[String]) -> &mut Self {
         let root = root.as_ref();
         let have = self.worker_ids();

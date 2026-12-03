@@ -12,7 +12,7 @@ description = "JSON target generator for Cage"
 [dependencies]
 base64 = { workspace = true }
 cage-core = { path = "../cage-core" }
-# preserve_order：sort_keys=false 时按字段出现顺序输出（插入序）
+# preserve_order: with sort_keys=false, output follows field insertion order
 serde_json = { workspace = true, features = ["preserve_order"] }
 indexmap = { workspace = true }
 

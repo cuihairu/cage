@@ -12,8 +12,9 @@ description = "JSON Schema target generator for Cage"
 [dependencies]
 cage-core = { path = "../cage-core" }
 indexmap = { workspace = true }
-# preserve_order：文档键序 = 声明序（$schema → title → description → type →
-# properties → required → additionalProperties），字节确定性由插入序锚定
+# preserve_order: document key order = declaration order ($schema, title,
+# description, type, properties, required, additionalProperties); byte
+# determinism is anchored on insertion order
 serde_json = { workspace = true, features = ["preserve_order"] }
 
 [dev-dependencies]

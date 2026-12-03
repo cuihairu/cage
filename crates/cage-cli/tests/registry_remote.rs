@@ -478,7 +478,7 @@ fn remote_errors_and_readonly_commands() {
     assert!(stderr(&out).contains("cannot reach"), "{}", stderr(&out));
 }
 
-/// The «未经校验不载入» red line over the wire: every tamper path — bad
+/// The "do not load unverified" red line over the wire: every tamper path — bad
 /// payload bytes, broken ledger, escape paths — is refused with E1803
 /// before anything lands in the project cache, and a dead registry with a
 /// warm index cache still degrades to a clean E1802.

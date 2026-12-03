@@ -3,7 +3,7 @@
 //!
 //! Schema-driven code generation (design §22/§23 Code Targets): types and
 //! metadata come from the Schema, not from row data. Output is deterministic
-//! (T4 Canonical 口径): tables are emitted in name order, fields keep name
+//! (T4 Canonical semantics): tables are emitted in name order, fields keep name
 //! order, enum values keep their schema order, and no timestamps are written
 //! — the same schema always produces byte-identical files.
 //!
@@ -147,7 +147,7 @@ impl CppTargetGenerator {
     /// Generate one header per table (name order) plus a shared enums header.
     ///
     /// `schema_hash` is the same hash `manifest.json` records for the schema
-    /// (Build Manifest 口径); it is stamped into every file header.
+    /// (Build Manifest definition); it is stamped into every file header.
     pub fn generate(&self, schema: &Schema, schema_hash: Option<&str>) -> Vec<(String, Vec<u8>)> {
         let tables = Self::sorted_tables(schema);
 

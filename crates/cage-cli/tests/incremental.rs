@@ -635,7 +635,7 @@ fn legacy_manifest_migrates_with_one_full_build() {
 /// root: the incremental stale-delete path joins previous-manifest paths
 /// onto the project root, so `..` components in a corrupted manifest must
 /// be rejected (full-build fallback) and files outside the root survive.
-/// (independent review 2026-10-18, 表一#1)
+/// (independent review 2026-10-18, Table 1 #1)
 #[test]
 fn tampered_manifest_cannot_delete_outside_project_root() {
     let tmp = tempfile::tempdir().unwrap();
@@ -681,7 +681,7 @@ fn tampered_manifest_cannot_delete_outside_project_root() {
 
 /// Same attack surface via a tampered target `output_dir`: the stale-delete
 /// prefix itself must not point outside the project root.
-/// (independent review 2026-10-18, 表一#1)
+/// (independent review 2026-10-18, Table 1 #1)
 #[test]
 fn tampered_manifest_target_output_dir_cannot_escape_project_root() {
     let tmp = tempfile::tempdir().unwrap();

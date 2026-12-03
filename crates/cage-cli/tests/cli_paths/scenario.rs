@@ -1,6 +1,6 @@
 use super::*;
 
-/// E9006 (Profile 语义化): a projection that would silently strip a
+/// E9006 (Profile semantics): a projection that would silently strip a
 /// structurally required / key / unique / reference-critical field is a
 /// conflict reported as E9006; optional server-only fields stay a
 /// legitimate client view. Validation covers the full corpus regardless of

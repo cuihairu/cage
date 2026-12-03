@@ -7,83 +7,83 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct CheckSchema {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 校验环境（表 `env_overrides` 里声明的名字，如 dev/test/staging/prod）
+    /// Validation environment (a name declared in a table's `env_overrides`, e.g. dev/test/staging/prod)
     #[serde(default)]
     pub env: Option<String>,
-    /// 构建 profile（默认 client）
+    /// Build profile (default client)
     #[serde(default)]
     pub profile: Option<String>,
-    /// 最高校验级别（parse/schema/type/value/table/reference/semantic/gamerule，默认 semantic）
+    /// Highest validation level (parse/schema/type/value/table/reference/semantic/gamerule; default semantic)
     #[serde(default)]
     pub level: Option<String>,
-    /// 拒绝远程源离线缓存回退
+    /// Refuse the remote-source offline-cache fallback
     #[serde(default)]
     pub no_cache: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct ListTables {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 拒绝远程源离线缓存回退
+    /// Refuse the remote-source offline-cache fallback
     #[serde(default)]
     pub no_cache: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct ListFields {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 只看这张表；缺省返回全部表的字段
+    /// Only this table; omitted means fields of all tables
     #[serde(default)]
     pub table: Option<String>,
-    /// 拒绝远程源离线缓存回退
+    /// Refuse the remote-source offline-cache fallback
     #[serde(default)]
     pub no_cache: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct ListEnvs {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 拒绝远程源离线缓存回退
+    /// Refuse the remote-source offline-cache fallback
     #[serde(default)]
     pub no_cache: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct BuildDryRun {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 构建 profile（默认 client）
+    /// Build profile (default client)
     #[serde(default)]
     pub profile: Option<String>,
-    /// 校验环境（表 `env_overrides` 里声明的名字）
+    /// Validation environment (a name declared in a table's `env_overrides`)
     #[serde(default)]
     pub env: Option<String>,
-    /// 最高校验级别（默认 semantic）
+    /// Highest validation level (default semantic)
     #[serde(default)]
     pub level: Option<String>,
-    /// 拒绝远程源离线缓存回退
+    /// Refuse the remote-source offline-cache fallback
     #[serde(default)]
     pub no_cache: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct ExplainConfig {
-    /// 配置工程根目录（含 cage.toml），默认当前目录
+    /// Project root (the directory holding cage.toml); defaults to the current directory
     #[serde(default)]
     pub path: Option<String>,
-    /// 只解释这一节（profiles / `source_roots` / registry / remote /
-    /// dependencies / `output_dir` / `schema_path` / `warnings_as_errors`）；
-    /// 缺省返回全部
+    /// Explain only this section (profiles / `source_roots` / registry / remote /
+    /// dependencies / `output_dir` / `schema_path` / `warnings_as_errors`);
+    /// omitted means all sections
     #[serde(default)]
     pub section: Option<String>,
 }

@@ -2,30 +2,30 @@
 //! *independent process* over the versioned JSON IPC protocol
 //! (`cage-plugin-protocol`), never embedding an interpreter.
 //!
-//! This is the failure-behaviour table of review §四.2 made concrete. Each
+//! This is the failure-behaviour table of review §4.2 made concrete. Each
 //! of the seven failure classes is a [`WorkerFailure`] variant, mapped onto
 //! the `gamerule` error-code family so a plugin problem surfaces exactly
 //! like any other L7 finding:
 //!
 //! | Failure class | `WorkerFailure` variant | Cage code |
 //! |---|---|
-//! | 插件缺失 | [`WorkerFailure::Missing`] | E1602 |
-//! | 协议版本不符 | [`WorkerFailure::ProtocolVersionMismatch`] | E1603 |
-//! | Python 版本不符 | [`WorkerFailure::PythonVersionMismatch`] | E1603 |
-//! | 插件超时 | [`WorkerFailure::Timeout`] | E1603 |
-//! | 插件崩溃 | [`WorkerFailure::Crash`] | E1603 |
-//! | 插件输出非法结果 | [`WorkerFailure::InvalidOutput`] | E1603 |
-//! | 插件抛异常 | [`WorkerFailure::PluginError`] | E1603 |
+//! | Missing plugin | [`WorkerFailure::Missing`] | E1602 |
+//! | Protocol version mismatch | [`WorkerFailure::ProtocolVersionMismatch`] | E1603 |
+//! | Python version mismatch | [`WorkerFailure::PythonVersionMismatch`] | E1603 |
+//! | Plugin timeout | [`WorkerFailure::Timeout`] | E1603 |
+//! | Plugin crash | [`WorkerFailure::Crash`] | E1603 |
+//! | Illegal plugin output | [`WorkerFailure::InvalidOutput`] | E1603 |
+//! | Plugin exception | [`WorkerFailure::PluginError`] | E1603 |
 //!
 //! Plugin *findings* (the diagnostics a plugin chooses to report) are not a
 //! failure class — they map to E1601 and carry the table/row/field back to a
-//! concrete source location (the "自动定位到表、行、字段" row).
+//! concrete source location (the "auto-locate to table, row, field" row).
 //!
 //! ## Not a sandbox
 //!
 //! An independent process improves crash isolation but is not a security
 //! boundary. The plugin runs with the author's own privileges; untrusted
-//! plugins need an OS-level container (design §17 / review §四.2).
+//! plugins need an OS-level container (design §17 / review §4.2).
 
 use crate::diagnostics::{Diagnostic, DiagnosticBuilder, Diagnostics};
 use crate::error::codes::gamerule;
@@ -325,17 +325,17 @@ pub enum WorkerOutcome {
     Failed(WorkerFailure),
 }
 
-/// The seven-class failure table of review §四.2.
+/// The seven-class failure table of review §4.2.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WorkerFailure {
-    /// 插件缺失: no manifest, or the entry script is not a readable file.
+    /// Missing plugin: no manifest, or the entry script is not a readable file.
     Missing {
         /// The plugin id that could not be found.
         plugin_id: String,
         /// Human-readable reason (missing manifest, unreadable entry, ...).
         detail: String,
     },
-    /// 版本不符 (protocol): the worker refuses the protocol we speak.
+    /// Protocol version mismatch: the worker refuses the protocol we speak.
     ProtocolVersionMismatch {
         /// The plugin id.
         plugin_id: String,
@@ -344,7 +344,7 @@ pub enum WorkerFailure {
         /// The protocol version this host speaks.
         supported: u32,
     },
-    /// Python 版本不符: the interpreter does not satisfy the manifest's
+    /// Python version mismatch: the interpreter does not satisfy the manifest's
     /// constraint (pre-checked before spawn, with a readable hint).
     PythonVersionMismatch {
         /// The plugin id.
@@ -354,28 +354,28 @@ pub enum WorkerFailure {
         /// The interpreter version actually found, e.g. `3.14.4`.
         found: String,
     },
-    /// 插件超时: the worker was terminated after the manifest timeout.
+    /// Plugin timeout: the worker was terminated after the manifest timeout.
     Timeout {
         /// The plugin id.
         plugin_id: String,
         /// The timeout the worker was subject to.
         timeout: Duration,
     },
-    /// 插件崩溃: non-zero exit (or spawn failure) with no usable response.
+    /// Plugin crash: non-zero exit (or spawn failure) with no usable response.
     Crash {
         /// The plugin id.
         plugin_id: String,
         /// Exit code / spawn error plus a stderr tail.
         detail: String,
     },
-    /// 插件输出非法结果: stdout is not a parseable protocol response.
+    /// Illegal plugin output: stdout is not a parseable protocol response.
     InvalidOutput {
         /// The plugin id.
         plugin_id: String,
         /// Why the output was not a valid response.
         detail: String,
     },
-    /// 插件抛异常: the worker replied with `PLUGIN_ERROR`.
+    /// Plugin exception: the worker replied with `PLUGIN_ERROR`.
     PluginError {
         /// The plugin id.
         plugin_id: String,

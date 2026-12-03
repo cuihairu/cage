@@ -119,7 +119,7 @@ fn derive_unique_column_becomes_table_unique_constraint() {
 }
 
 /// A `multi_row` column with `##+` sub-columns derives to an `Array` of a
-/// nested `Object` whose `properties` carry the sub-columns (回流-5/6).
+/// nested `Object` whose `properties` carry the sub-columns (reflow-5/6).
 #[test]
 fn derive_multi_row_column_is_array_of_nested_object() {
     let rows = [

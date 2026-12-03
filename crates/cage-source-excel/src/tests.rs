@@ -1038,7 +1038,7 @@ fn test_marker_rows_preset_decodes_types_descriptions_and_enums() {
     );
 }
 
-// ---- Luban sub-column fixtures (design §51 Q6, 回流-5) -----------------
+// ---- Luban sub-column fixtures (design §51 Q6, reflow-5) -----------------
 //
 // Five cases in the Luban row shape the sourcing directive points at:
 // `##var` is the data header row, `##+` declares sub-columns, and the
@@ -1287,7 +1287,7 @@ fn test_luban_optional_sub_column_with_default_stays_null() {
     );
 }
 
-// ---- Luban multi-row fixtures (design §51 Q6, 回流-5) ------------------
+// ---- Luban multi-row fixtures (design §51 Q6, reflow-5) ------------------
 //
 // A top-level `*name` in the `##var` row folds contiguous data rows into
 // one record: the first row carries the root fields, continuation rows
@@ -2124,7 +2124,7 @@ fn test_script_failure_truncates_cjk_stderr_at_char_boundary() {
             // UTF-8, and carries the CJK payload.
             // The message is `script <path> exited with <status>: <stderr>`
             // with the stderr at the very end. Count the trailing CJK run
-            // (each '爆' is 3 bytes) and assert the segment is <=400 bytes
+            // (each CJK char is 3 bytes) and assert the segment is <=400 bytes
             // — a precise cap assertion, unlike a loose whole-message bound
             // that would not catch a cap relaxed to 500 bytes.
             let run = d.message.chars().rev().take_while(|c| *c == '爆').count();

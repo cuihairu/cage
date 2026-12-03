@@ -172,7 +172,7 @@ impl Diagnostics {
         self.items.iter().any(|d| d.severity == Severity::Warning)
     }
 
-    /// `可变迭代（warnings_as_errors` 升级用）
+    /// Mutable iteration (for the `warnings_as_errors` escalation)
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Diagnostic> {
         self.items.iter_mut()
     }

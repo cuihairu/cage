@@ -1,6 +1,8 @@
-# GitHub Actions: 在 CI 中跑 cage —— 拉取可执行文件或源码构建后，一条
-# run.sh 走完示例工程的验证 / 构建 / 生成 / 快照 / 坏数据断言。
-# 把本文件内容粘进 .github/workflows/cage.yml 即可（仓库根已有同款 CI）。
+# GitHub Actions: run cage in CI -- after fetching a release binary or
+# building from source, one run.sh drives the example project's validation /
+# build / generation / snapshot / bad-data assertions.
+# Paste this file into .github/workflows/cage.yml and you are done (the repo
+# root already carries an equivalent CI).
 name: cage
 on:
   push:

@@ -1,11 +1,13 @@
-# Cage 资产体系完整示例 —— 一键演练见 examples/asset-workspace.sh
+# Complete example of the Cage asset system -- run the drill with
+# examples/asset-workspace.sh
 #
-# 四类资产俱全（design §50）：
-#   规则资产   schemas/ + migrations/      数据应该长什么样
-#   源数据资产 sources/                    数据本身
-#   构建规则   cage.toml（本文件）          怎么构建
-#   产物追溯   build/ + 快照 + reg/ bundle  当时编译出了什么
-# 基线文件 assets.json 是盘点快照，与四类资产同仓入库（第一层备份防线）。
+# All four asset classes are present (design section 50):
+#   rule assets   schemas/ + migrations/       what the data should look like
+#   source assets sources/                     the data itself
+#   build rules   cage.toml (this file)         how it is built
+#   artifacts     build/ + snapshot + reg/ bundle what got compiled
+# The baseline file assets.json is an inventory snapshot, committed to the repo
+# alongside the four asset classes (the first layer of backup defence).
 output_dir = "build"
 schema_path = "schemas"
 
@@ -35,6 +37,6 @@ targets = [
   { format = "csharp", output_dir = "build/server/cs", options = { namespace = "AssetDemo.Server" } },
 ]
 
-# 本地注册表：发布快照的落点（产物目录，不入版本控制；见 .gitignore）
+# Local registry: where published snapshots land (an artifact directory, not under version control; see .gitignore)
 [registry]
 path = "reg"

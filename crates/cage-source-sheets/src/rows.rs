@@ -110,7 +110,7 @@ pub(crate) fn row_blank(row: &serde_json::Value) -> bool {
 
 /// Apply the decoded structure to the data rows: `sub_columns` group into
 /// nested objects and `multi_row` columns fold contiguous rows into arrays,
-/// mirroring the Excel adapter's assembly (回流-5). `data_start` is the first
+/// mirroring the Excel adapter's assembly (reflow-5). `data_start` is the first
 /// data row (the `##var` territory may leave marker rows between the header
 /// row and the data).
 pub(crate) fn structured_rows(

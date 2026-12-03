@@ -1,7 +1,7 @@
 //! Structured rule AST + Rust-Core conversion to the Schema's rule
 //! representation (review P1-2).
 //!
-//! The visual condition builder (editor 规则模式) produces a [`RuleAst`];
+//! The visual condition builder (editor rule mode) produces a [`RuleAst`];
 //! this module compiles it **down** to the Schema's one rule representation
 //! ([`ExpressionRule`] arrays on `field.rules`). The AST is an authoring
 //! intermediate only — the Schema never stores it, so P1-1's "no third rule
@@ -140,10 +140,12 @@ pub struct RuleMeta {
     pub message: Option<String>,
     /// Whether a violation reports as a warning.
     pub warning_only: bool,
-    /// 规则人话层：中文标题（P1-4），编译到每条产出规则。
+    /// Rule human layer: Chinese title (P1-4), compiled onto every produced
+    /// rule.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    /// 规则人话层：业务说明（P1-4），编译到每条产出规则。
+    /// Rule human layer: business description (P1-4), compiled onto every
+    /// produced rule.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 }
@@ -246,7 +248,8 @@ fn compile_into(
                 warning_only: meta.warning_only,
                 title: meta.title.clone(),
                 description: meta.description.clone(),
-                // 正反例属于单条规则，不由构建器产生。
+                // Positive/negative examples belong to a single rule; the
+                // builder does not produce them.
                 examples: None,
             });
             Ok(())

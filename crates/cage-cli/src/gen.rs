@@ -19,7 +19,7 @@ use crate::{filter_by_profile, load_project, project_with_env, BuildFailure};
 /// types and metadata all come from the Schema, so source rows are not
 /// needed. Data targets (json/csv) in the profile are skipped — run
 /// `cage build` for those. The manifest is written like a build's, so gen
-/// and build manifests share the same 口径 (schema/source/content hashes).
+/// and build manifests share the same baseline (schema/source/content hashes).
 pub(crate) fn run_gen(path: &Path, profile: &str, env: Option<&str>, no_cache: bool) -> i32 {
     let project = match load_project(path, no_cache) {
         Ok(p) => p,

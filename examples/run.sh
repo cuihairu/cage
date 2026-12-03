@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Cage 完整示例一键跑通：覆盖大多数场景。
-#   check → L7 gamerule → 分环境 --env → build(client/server) → 增量 →
-#   snapshot → gen → diff → migrate dry-run → registry publish →
-#   远程分发全链路（push 直推 + presigned 直推 + 消费方远端 resolve 构建）→
-#   坏数据诊断 → inspect → lsp（stdio 诊断 Language Server）
-# 每步打印真实执行的命令；任一步失败立即退出（set -e），断言写在脚本里。
-# 用法：bash examples/run.sh          （默认 cargo build 后用 target/debug/cage）
-#       CAGE_BIN=/path/to/cage bash examples/run.sh   （指定现成可执行文件）
+# One-shot run of the full Cage example: covers most scenarios.
+#   check -> L7 gamerule -> per-env --env -> build(client/server) -> incremental ->
+#   snapshot -> gen -> diff -> migrate dry-run -> registry publish ->
+#   full remote distribution chain (push direct + presigned direct + consumer
+#   remote resolve build) -> bad-data diagnostics -> inspect -> lsp (stdio
+#   diagnostics Language Server)
+# Each step prints the real command it runs; any step failing exits immediately
+# (set -e); assertions are written into the script.
+# Usage: bash examples/run.sh          (after a default cargo build, uses target/debug/cage)
+#        CAGE_BIN=/path/to/cage bash examples/run.sh   (use an existing binary)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,8 +36,9 @@ for ENV in dev test staging prod; do
   echo "\$ cage check examples/game-config --env $ENV"
   "$CAGE_BIN" check "$EX" --env "$ENV"
 done
-# 四套各建一次：manifest 的 environment 字段点名当前环境，解析后的 schema
-# 进 schema_hash、约束进生成的 JSON Schema 故 content_hash 也逐环境不同。
+# Build once per env: the manifest's environment field names the current env;
+# the resolved schema feeds schema_hash and the constraints feed the generated
+# JSON Schema, so content_hash also differs per env.
 ENV_ID=()
 for ENV in dev test staging prod; do
   OUT="$("$CAGE_BIN" build "$EX" --profile client --env "$ENV")"
@@ -67,13 +70,13 @@ case "$ENV_OUT" in *"declared: dev, prod, staging, test"*) ;; *) echo "FAIL: 声
 step "[4/15] cage build --profile client   —— 验证 + 生成全部 14 个 target（6 张表）"
 echo "\$ cage build examples/game-config --profile client"
 "$CAGE_BIN" build "$EX" --profile client
-# 新源产物抽查：Excel 源 Quest.json / MsgPack 源 Shop.json + 新 target 的 proto/msgpack
+# Spot-check new-source artifacts: Excel source Quest.json / MsgPack source Shop.json plus proto/msgpack for the new targets
 for f in json/Quest.json json/Shop.json msgpack/Shop.msgpack msgpack/Quest.msgpack \
          proto/Quest.proto proto/Shop.proto proto/cage_enums.proto \
          fbs/Item.fbs fbs/Quest.fbs fbs/cage_enums.fbs; do
   test -s "$EX/build/client/$f" || { echo "FAIL: 缺产物 $f" >&2; exit 1; }
 done
-# Excel 元行源抽查：Skill.xlsx（marker_rows 档）入产物——元行不泄入，tier 带值
+# Check the Excel meta-row source: Skill.xlsx (marker_rows mode) reaches the artifact -- meta rows do not leak in, tier carries a value
 test -s "$EX/build/client/json/Skill.json" || { echo "FAIL: 缺产物 json/Skill.json" >&2; exit 1; }
 python3 - "$EX/build/client/json/Skill.json" << 'PYEOF'
 import json, sys
@@ -85,7 +88,7 @@ nova = next(r for r in rows if r["name"] == "Frost Nova")
 assert nova["tier"] == 1, nova
 print("Skill.xlsx 元行演示：meta rows 未泄入产物，Frost Nova tier=1")
 PYEOF
-# 确定性抽查：全量重建后两格式逐字节一致
+# Determinism check: after a full rebuild both formats are byte-identical
 B1="$(sha256sum "$EX/build/client/msgpack/Item.msgpack" | cut -d' ' -f1)"
 B2="$(sha256sum "$EX/build/client/proto/Item.proto" | cut -d' ' -f1)"
 B3="$(sha256sum "$EX/build/client/fbs/Item.fbs" | cut -d' ' -f1)"
@@ -130,7 +133,7 @@ case "$DIFF_OUT" in *"0 changed"*) ;; *) echo "FAIL: diff 期望 0 changed" >&2;
 step "[9/15] cage build --profile server   —— 服务端视图（server-only 字段 internal_note 可见，client 视图剔除）"
 echo "\$ cage build examples/game-config --profile server"
 "$CAGE_BIN" build "$EX" --profile server
-# 字段级 targets 演示：internal_note 仅在 server 视图出现
+# Field-level targets demo: internal_note appears only in the server view
 grep -q "internal_note" "$EX/build/server/json/Character.json" \
   || { echo "FAIL: server 视图应含 internal_note" >&2; exit 1; }
 if grep -q "internal_note" "$EX/build/client/json/Character.json"; then
@@ -163,10 +166,10 @@ echo "\$ cage registry list --registry $REG_DIR"
 rm -rf "$REG_DIR"
 
 step "[12/15] 远程分发全链路   —— push 直推 + presigned 直推 + 消费方远端 resolve 构建"
-# 本地源：示例工程自己的 [registry].path（cage.toml 已声明 reg/）
+# Local source: the example project's own [registry].path (cage.toml declares reg/)
 echo "\$ cage registry publish examples/game-config   # 发布进示例本地注册表（push 源）"
 "$CAGE_BIN" registry publish "$EX"
-# 静态托管替身：python3 起两个收 PUT 的本地对象库（CI ubuntu 自带 python3）
+# Static hosting stand-in: python3 starts two local object stores that accept PUT (CI ubuntu ships python3)
 SRV_DIR="$(mktemp -d)"
 cat > "$SRV_DIR/server.py" << 'PYEOF'
 import http.server, os, sys
@@ -196,15 +199,15 @@ PORT_A="$(cat "$SRV_DIR/portA")"
 PORT_B="$(cat "$SRV_DIR/portB")"
 echo "(本地对象库 A=http://127.0.0.1:$PORT_A 直推 / B=http://127.0.0.1:$PORT_B presigned)"
 
-# ① 直推：匿名探针 + 逐文件 PUT + index 合并收尾
+# (1) Direct push: anonymous probe + per-file PUT + index merge to finish
 echo "\$ cage registry push examples/game-config --registry http://127.0.0.1:$PORT_A"
 "$CAGE_BIN" registry push "$EX" --registry "http://127.0.0.1:$PORT_A"
-# 重推同字节 → 幂等零 PUT
+# Re-pushing identical bytes -> idempotent, zero PUTs
 PUSH_OUT="$("$CAGE_BIN" registry push "$EX" --registry "http://127.0.0.1:$PORT_A" 2>&1)"
 echo "$PUSH_OUT"
 case "$PUSH_OUT" in *"identical, no-op"*) ;; *) echo "FAIL: 重推期望 identical no-op" >&2; exit 1 ;; esac
 
-# ② presigned 直推：CI 向对象存储要的 URL 表（uploads 每文件一条 + index GET/PUT 对）
+# (2) Presigned direct push: the URL table CI asks object storage for (one uploads entry per file + index GET/PUT pair)
 PRESIGN_MAP="$SRV_DIR/presign.json"
 ENTRY_VER="$(ls -d "$EX/reg/rpg-demo"/*/ | sed 's:.*/\([^/]*\)/:\1:' | sort -V | tail -1)"
 python3 - "$EX/reg" "$PRESIGN_MAP" "$PORT_B" "$ENTRY_VER" << 'PYEOF'
@@ -223,7 +226,7 @@ PYEOF
 echo "\$ cage registry push examples/game-config --presign-map $PRESIGN_MAP"
 "$CAGE_BIN" registry push "$EX" --presign-map "$PRESIGN_MAP"
 
-# ③ 消费方接入：两个工程分别直连 A（直推字节）/ B（presigned 字节）远端根构建
+# (3) Consumer wiring: two projects build from a remote root, A (direct-push bytes) / B (presigned bytes) respectively
 CONS_DIR="$(mktemp -d)"
 for pair in "consA:$PORT_A" "consB:$PORT_B"; do
   name="${pair%%:*}"; port="${pair##*:}"
@@ -253,7 +256,7 @@ EOF
   echo "\$ cage build $CONS_DIR/$name --profile client   # 消费方直连远端根构建（$name ← $port）"
   "$CAGE_BIN" build "$CONS_DIR/$name" --profile client
 done
-# 消费方产物与发布方逐字节一致（远端条目 = 本地构建的同一份字节）
+# Consumer artifacts are byte-identical to the publisher (the remote entry is the same bytes built locally)
 for t in Item Character Quest Shop Skill Stage; do
   A="$(sha256sum "$EX/build/client/json/$t.json" | cut -d' ' -f1)"
   B="$(sha256sum "$CONS_DIR/consA/build/client/json/$t.json" | cut -d' ' -f1)"
@@ -298,12 +301,13 @@ echo "\$ cage inspect examples/game-config"
 "$CAGE_BIN" inspect "$EX"
 
 step "[15/15] cage lsp   —— stdio 诊断 Language Server（编辑器传输层，手写 JSON-RPC 帧协议）"
-# 把一段固定的编辑器会话喂进 stdin：initialize → initialized → didOpen →
-# shutdown → exit；stdout 出帧，逐帧断言（干净工程空面板、坏工程 E1501）。
+# Feed a fixed editor session into stdin: initialize -> initialized -> didOpen ->
+# shutdown -> exit; frames come out on stdout and are asserted one by one (clean
+# project -> empty panel; bad project -> E1501).
 LSP_FRAME() {
   printf 'Content-Length: %d\r\n\r\n%s' "$(printf '%s' "$1" | wc -c)" "$1"
 }
-LSP_DEMO() {  # LSP_DEMO <工程根> <输出文件> <帧>…—— 跑一节会话并逐帧 pretty-print
+LSP_DEMO() {  # LSP_DEMO <project-root> <out-file> <frame>... -- run one session and pretty-print each frame
   local root="$1" out="$2"; shift 2
   {
     for body in "$@"; do LSP_FRAME "$body"; done
