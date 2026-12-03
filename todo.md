@@ -1,5 +1,21 @@
 # Cage TODO
 
+## 对抗审查发现(2026-12-03)
+
+> 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/cage.md`。
+
+- [ ] AUDIT-P1-Lang [P1] 铁律违规:非英文注释(见 ①)(68 个 .rs 文件,294 行中文注释)
+
+- [ ] AUDIT-P3-1 [P3] 自审文档终态滞后
+
+- [ ] AUDIT-P3-2 [P3] CLI/MCP 用户文案中英分裂
+
+- [ ] AUDIT-P3-3 [P3] vendored tiny_http fork 无分叉说明
+
+- [ ] AUDIT-P3-4 [P3] CSV 公式注入面未中和
+
+- [ ] AUDIT-P3-5 [P3] `valid_component` 仍接受单个 `.`
+
 > 依据 docs/design.md + docs/requirements.md。每项可独立验收，完成即勾。
 
 ## 第一期 MVP
