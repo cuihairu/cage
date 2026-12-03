@@ -629,12 +629,27 @@ pub fn resolve(root: &Path, package: &str, version: Option<&str>) -> Result<Path
 /// Resolve a registry reference under a dependency requirement (R2): an
 /// explicit `version` must satisfy `requirement` (E1802 otherwise); with
 /// only a requirement, the highest published version satisfying it wins.
+/// The component rule gates the read itself (E1802 otherwise): a lone `.`
+/// or a `..` must never reach path construction (`root/<package>/...`) —
+/// `..` would read outside the registry root.
 pub fn resolve_pinned(
     root: &Path,
     package: &str,
     version: Option<&str>,
     requirement: Option<&VersionReq>,
 ) -> Result<PathBuf, String> {
+    if !valid_component(package) {
+        return Err(format!(
+            "{E1802} invalid registry package name '{package}' (allowed: letters, digits, '.', '-', '_')"
+        ));
+    }
+    if let Some(v) = version {
+        if !valid_component(v) {
+            return Err(format!(
+                "{E1802} invalid registry version '{v}' (allowed: letters, digits, '.', '-', '_')"
+            ));
+        }
+    }
     let index = read_index(root, package)?;
     let display = root.display().to_string();
     let version = select_version(&index, version, requirement, &display)?;

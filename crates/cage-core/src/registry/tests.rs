@@ -1870,6 +1870,49 @@ fn publish_rejects_bad_names_unverifiable_packs_and_blocked_targets() {
     assert!(err.contains("cannot create"), "{err}");
 }
 
+/// A lone `.` (and `..`) is a path no-op / a root escape, so every
+/// registry entry point that takes a name must reject it before any
+/// path is built — resolution included, which previously let `..` read
+/// `<root>/../index.json` outside the registry root.
+#[test]
+fn lone_dot_and_dotdot_are_rejected_at_every_entry_point() {
+    let tmp = tempfile::tempdir().unwrap();
+    let snap = tmp.path().join("snap");
+    make_snapshot(&snap, "alpha");
+
+    // resolution (R2/R3 read path)
+    let err = resolve(tmp.path(), ".", Some("1.0.0")).unwrap_err();
+    assert!(err.contains("invalid registry package name"), "{err}");
+    let err = resolve(tmp.path(), "common", Some(".")).unwrap_err();
+    assert!(err.contains("invalid registry version"), "{err}");
+    let err = resolve(tmp.path(), "..", None).unwrap_err();
+    assert!(err.contains("invalid registry package name"), "{err}");
+
+    // publishing and explicit removal (R1/R4 write paths)
+    let err = publish(tmp.path(), ".", "1.0.0", &snap).unwrap_err();
+    assert!(err.contains("invalid registry package name"), "{err}");
+    let err = remove_entry(tmp.path(), "common", ".", false).unwrap_err();
+    assert!(err.contains("invalid registry version"), "{err}");
+
+    // bundle export (A2 distribution path)
+    let out = tmp.path().join("out.tar");
+    let err = export_bundle(
+        tmp.path(),
+        ".",
+        Some("1.0.0"),
+        BundleCompression::Plain,
+        &out,
+    )
+    .unwrap_err();
+    assert!(err.contains("invalid registry package name"), "{err}");
+
+    // spec parsing (the `registry:` source-root face)
+    let err = parse_spec("registry:.").unwrap_err();
+    assert!(err.contains("invalid registry package name"), "{err}");
+    let err = parse_spec("registry:common@.").unwrap_err();
+    assert!(err.contains("invalid registry version"), "{err}");
+}
+
 #[test]
 fn packages_lists_only_index_backed_dirs() {
     let tmp = tempfile::tempdir().unwrap();
