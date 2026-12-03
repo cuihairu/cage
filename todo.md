@@ -4,7 +4,7 @@
 
 > 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/cage.md`。
 
-- [ ] AUDIT-P1-Lang [P1] 铁律违规:非英文注释(见 ①)(68 个 .rs 文件,294 行中文注释)
+- [x] AUDIT-P1-Lang [P1] 铁律违规:非英文注释(见 ①)(68 个 .rs 文件,294 行中文注释)（已修：commit `a85bab7`——实测 88 个 .rs 文件 548 行 CJK 注释全数译英，另含 workflows/scripts/examples/sdk/py 等非 .rs 注释；字符串内中文归 P3-2 处理）
 
 - [ ] AUDIT-P3-1 [P3] 自审文档终态滞后
 
