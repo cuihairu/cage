@@ -2,6 +2,8 @@
 
 ## 对抗审查发现(2026-12-03)
 
+> **本区 6 条已闭环**（2026-12-03：P1-Lang、P3-1~P3-5 全部修复，见各条 commit sha）。
+
 > 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/cage.md`。
 
 - [x] AUDIT-P1-Lang [P1] 铁律违规:非英文注释(见 ①)(68 个 .rs 文件,294 行中文注释)（已修：commit `a85bab7`——实测 88 个 .rs 文件 548 行 CJK 注释全数译英，另含 workflows/scripts/examples/sdk/py 等非 .rs 注释；字符串内中文归 P3-2 处理）
