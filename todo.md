@@ -8,7 +8,7 @@
 
 - [x] AUDIT-P3-1 [P3] 自审文档终态滞后（已修：commit `7ce0b80`——`docs/审计-文档一致性.md` 终态复核行「错误码表 79 条」实为 E1609 入表后未随更的 80 条，已复锚并留取证口径）
 
-- [ ] AUDIT-P3-2 [P3] CLI/MCP 用户文案中英分裂
+- [x] AUDIT-P3-2 [P3] CLI/MCP 用户文案中英分裂（已修：commit `54de521`——MCP 工具描述/错误提示/suggestion 全族、`cage init` 问答提示/模板/README/cage.toml 注释、rule_ast/rule_examples/schema_infer 引擎文案全部译英，测试断言同步；样例/夹具数据（表格示例内容、刻意测 CJK 的用例）按口径保留；`ask_yn` 接受 `是/否` 输入属功能特性不动）
 
 - [x] AUDIT-P3-3 [P3] vendored tiny_http fork 无分叉说明（已修：commit `7ce0b80`——新增 `vendor/tiny_http/FORKING.md`：上游版本/git sha、为何 vendored（read-timeout feature）、两处本地 delta、license 与 re-sync 步骤）
 
