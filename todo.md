@@ -12,7 +12,7 @@
 
 - [x] AUDIT-P3-3 [P3] vendored tiny_http fork 无分叉说明（已修：commit `7ce0b80`——新增 `vendor/tiny_http/FORKING.md`：上游版本/git sha、为何 vendored（read-timeout feature）、两处本地 delta、license 与 re-sync 步骤）
 
-- [ ] AUDIT-P3-4 [P3] CSV 公式注入面未中和
+- [x] AUDIT-P3-4 [P3] CSV 公式注入面未中和（已修：commit `88a643a`——`formula_safe` 选项默认 true：`= / + / - / @ / Tab / CR / LF` 起始的单元格加 `'` 前缀，表头与数据行同等处理；`-` / `+` 后接数字（负数、科学计数法）保持原样；`formula_safe: false` 原样写出。含表头与数据行两条单测）
 
 - [ ] AUDIT-P3-5 [P3] `valid_component` 仍接受单个 `.`
 
