@@ -55,6 +55,9 @@ pub struct CsvTargetGenerator {
     pub write_header: bool,
     /// Quote style
     pub quote_style: csv::QuoteStyle,
+    /// Whether cell text that could start a spreadsheet formula is
+    /// prefixed with a single quote (default on, see `spreadsheet_safe_cell`).
+    pub formula_safe: bool,
 }
 
 impl Default for CsvTargetGenerator {
@@ -65,6 +68,7 @@ impl Default for CsvTargetGenerator {
             delimiter: b',',
             write_header: true,
             quote_style: csv::QuoteStyle::Necessary,
+            formula_safe: true,
         }
     }
 }
@@ -81,6 +85,7 @@ impl CsvTargetGenerator {
             delimiter: b',',
             write_header: true,
             quote_style: csv::QuoteStyle::Necessary,
+            formula_safe: true,
         };
 
         if let Some(opts) = &config.options {
@@ -103,6 +108,9 @@ impl CsvTargetGenerator {
                         _ => csv::QuoteStyle::Necessary,
                     };
                 }
+            }
+            if let Some(v) = opts.get("formula_safe") {
+                gen.formula_safe = v.as_bool().unwrap_or(true);
             }
         }
 
@@ -175,7 +183,9 @@ impl CsvTargetGenerator {
 
             // Write header
             if self.write_header && !field_names.is_empty() {
-                writer.write_record(&field_names).map_err(|e| {
+                let header: Vec<String> =
+                    field_names.iter().map(|n| self.sanitize_cell(n)).collect();
+                writer.write_record(&header).map_err(|e| {
                     Diagnostic::error(build::E9002, format!("CSV write header failed: {e}"))
                         .with_source("csv-target")
                         .with_table(&table.name)
@@ -191,7 +201,8 @@ impl CsvTargetGenerator {
                         .get(field_name)
                         .map_or(&Value::Null, |tv| &tv.value);
                     let normalized = normalize_value(value);
-                    record.push(Self::cage_value_to_string(normalized));
+                    let cell = Self::cage_value_to_string(normalized);
+                    record.push(self.sanitize_cell(&cell));
                 }
                 writer.write_record(&record).map_err(|e| {
                     Diagnostic::error(build::E9002, format!("CSV write row failed: {e}"))
@@ -217,6 +228,32 @@ impl CsvTargetGenerator {
             .replace(std::path::MAIN_SEPARATOR, "/");
 
         Ok((path, buffer))
+    }
+
+    /// Neutralize CSV formula injection (OWASP): prefix a `'` when a cell's
+    /// first non-whitespace character could make a spreadsheet (Excel,
+    /// Google Sheets, `LibreOffice` Calc) evaluate it as a formula — `=`, `+`,
+    /// `-`, `@`, tab, CR, LF. `+`/`-` are only quoted when the rest of the
+    /// cell is not a number, so legitimate negative numbers (`-5.2`) and
+    /// scientific notation stay intact. Disabled by the `formula_safe`
+    /// target option.
+    fn sanitize_cell(&self, t: &str) -> String {
+        if !self.formula_safe {
+            return t.to_string();
+        }
+        let Some(first) = t.trim_start().chars().next() else {
+            return t.to_string();
+        };
+        let risky = match first {
+            '=' | '@' | '\t' | '\r' | '\n' => true,
+            '+' | '-' => t.trim_start()[1..].parse::<f64>().is_err(),
+            _ => false,
+        };
+        if risky {
+            format!("'{t}")
+        } else {
+            t.to_string()
+        }
     }
 
     fn cage_value_to_string(value: Value) -> String {
@@ -470,6 +507,78 @@ mod tests {
         assert_eq!(
             CsvTargetGenerator::cage_value_to_string(Value::Float(3.14)),
             "3.14"
+        );
+    }
+
+    #[test]
+    fn test_sanitize_cell_formula_injection() {
+        let gen = CsvTargetGenerator::default();
+        // Formula starters get a `'` prefix.
+        assert_eq!(
+            gen.sanitize_cell("=cmd|' /C calc'!A0"),
+            "'=cmd|' /C calc'!A0"
+        );
+        assert_eq!(gen.sanitize_cell("+SUM(A1)"), "'+SUM(A1)");
+        assert_eq!(gen.sanitize_cell("@import"), "'@import");
+        assert_eq!(gen.sanitize_cell("\t=1"), "'\t=1");
+        assert_eq!(gen.sanitize_cell("\r\n=1"), "'\r\n=1");
+        // A leading space before the starter still counts (spreadsheet parsers trim).
+        assert_eq!(gen.sanitize_cell(" =cmd"), "' =cmd");
+        // Plain cells pass through unchanged.
+        assert_eq!(gen.sanitize_cell("hello"), "hello");
+        assert_eq!(gen.sanitize_cell(""), "");
+        assert_eq!(gen.sanitize_cell("   "), "   ");
+        // Numbers — including negatives and scientific notation — stay intact.
+        assert_eq!(gen.sanitize_cell("-5.2"), "-5.2");
+        assert_eq!(gen.sanitize_cell("+3"), "+3");
+        assert_eq!(gen.sanitize_cell("-1e10"), "-1e10");
+        // `-`/`+` followed by non-numeric text is quoted (formula starter).
+        assert_eq!(gen.sanitize_cell("-abc"), "'-abc");
+
+        // formula_safe: false leaves every cell raw.
+        let raw = CsvTargetGenerator {
+            formula_safe: false,
+            ..Default::default()
+        };
+        assert_eq!(raw.sanitize_cell("=cmd"), "=cmd");
+        assert_eq!(raw.sanitize_cell("-abc"), "-abc");
+    }
+
+    #[test]
+    fn test_formula_safe_sanitizes_rows_and_headers() {
+        let mut doc = make_test_doc();
+        // Inject a formula payload through a data value.
+        let row = &mut doc.tables.get_mut("Item").unwrap().rows[0];
+        row.fields.insert(
+            "name".to_string(),
+            TypedValue::new(
+                Value::String("=HYPERLINK(\"http://evil\")".to_string()),
+                SourceLocation::new("items.csv"),
+            ),
+        );
+        let temp_dir = TempDir::new().unwrap();
+        let gen = CsvTargetGenerator {
+            output_dir: temp_dir.path().to_path_buf(),
+            ..Default::default()
+        };
+        let (_, content) = &gen.generate(&doc, &[]).unwrap()[0];
+        let csv_str = String::from_utf8(content.clone()).unwrap();
+        assert!(
+            csv_str.contains("'=HYPERLINK"),
+            "formula payload must be neutralized: {csv_str}"
+        );
+
+        // formula_safe: false writes the payload raw.
+        let raw = CsvTargetGenerator {
+            output_dir: temp_dir.path().to_path_buf(),
+            formula_safe: false,
+            ..Default::default()
+        };
+        let (_, content) = &raw.generate(&doc, &[]).unwrap()[0];
+        let csv_str = String::from_utf8(content.clone()).unwrap();
+        assert!(
+            !csv_str.contains("'=HYPERLINK"),
+            "formula_safe:false must not quote: {csv_str}"
         );
     }
 

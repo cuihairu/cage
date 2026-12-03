@@ -135,7 +135,10 @@ The three data targets each have their own options:
   does not expose it yet.
 - `csv`: `delimiter` (single character, default `,`), `write_header` (default
   `true`), `quote_style` (`always` / `never` / `non_numeric`; invalid values silently fall back to
-  the default "quote as needed").
+  the default "quote as needed"), `formula_safe` (default `true`: cells whose first non-whitespace
+  character is `=`, `+`, `-`, `@`, tab, CR, or LF get a `'` prefix so spreadsheet applications do
+  not evaluate them as formulas; `-`/`+` followed by a number is left intact so negative values
+  survive. `false` writes cells raw).
 - `msgpack`: `sort_keys` (default `true`, row fields enter the map in name order; `false`
   preserves source field order — nested object keys are still sorted by normalize, same policy as
   `json`).

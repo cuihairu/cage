@@ -132,7 +132,10 @@ Template        ← 已实装（用户自定义模板）
   `generate_combined` 产出 `all.json`（表名 → 行数组），CLI 暂未暴露。
 - `csv`：`delimiter`（单字符，默认 `,`）、`write_header`（默认
   `true`）、`quote_style`（`always` / `never` / `non_numeric`，非法值
-  静默回退默认的「按需加引号」）。
+  静默回退默认的「按需加引号」）、`formula_safe`（默认 `true`：首个非空白
+  字符为 `=` / `+` / `-` / `@` / Tab / CR / LF 的单元格加前缀 `'`，防止
+  电子表格软件把它当公式执行；`-` / `+` 后接数字时保持原样，负数值不受影响。
+  `false` 则原样写出）。
 - `msgpack`：`sort_keys`（默认 `true`，行字段按名序进 map；`false`
   时保留源字段序——嵌套对象键仍经 normalize 排序，与 `json` 同口径）。
 
