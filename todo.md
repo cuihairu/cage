@@ -6,11 +6,11 @@
 
 - [x] AUDIT-P1-Lang [P1] 铁律违规:非英文注释(见 ①)(68 个 .rs 文件,294 行中文注释)（已修：commit `a85bab7`——实测 88 个 .rs 文件 548 行 CJK 注释全数译英，另含 workflows/scripts/examples/sdk/py 等非 .rs 注释；字符串内中文归 P3-2 处理）
 
-- [ ] AUDIT-P3-1 [P3] 自审文档终态滞后
+- [x] AUDIT-P3-1 [P3] 自审文档终态滞后（已修：commit `7ce0b80`——`docs/审计-文档一致性.md` 终态复核行「错误码表 79 条」实为 E1609 入表后未随更的 80 条，已复锚并留取证口径）
 
 - [ ] AUDIT-P3-2 [P3] CLI/MCP 用户文案中英分裂
 
-- [ ] AUDIT-P3-3 [P3] vendored tiny_http fork 无分叉说明
+- [x] AUDIT-P3-3 [P3] vendored tiny_http fork 无分叉说明（已修：commit `7ce0b80`——新增 `vendor/tiny_http/FORKING.md`：上游版本/git sha、为何 vendored（read-timeout feature）、两处本地 delta、license 与 re-sync 步骤）
 
 - [ ] AUDIT-P3-4 [P3] CSV 公式注入面未中和
 
