@@ -182,11 +182,11 @@ pub(crate) fn run_init(
         match run_dialog(&mut stdin, &mut stdout) {
             Ok(Some(opts)) => opts,
             Ok(None) => {
-                println!("已取消，未生成任何文件。");
+                println!("Cancelled; no files were written.");
                 return 0;
             }
             Err(e) => {
-                eprintln!("cage init: 交互问答失败：{e}");
+                eprintln!("cage init: interactive dialog failed: {e}");
                 return 1;
             }
         }
@@ -205,7 +205,7 @@ pub(crate) fn run_init(
             Err(msg) => {
                 eprintln!("cage init: {msg}");
                 eprintln!(
-                    "用法：cage init [目录] [--name N] [--source excel|csv|json|yaml|sheets|db|http] \
+                    "usage: cage init [dir] [--name N] [--source excel|csv|json|yaml|sheets|db|http] \
                      [--envs four|none] [--targets json,csv,...] [--template game] [--git] [--no-examples]"
                 );
                 return 2;
@@ -216,14 +216,14 @@ pub(crate) fn run_init(
     match generate(&opts) {
         Ok(files) => {
             for f in &files {
-                println!("  生成 {}", f.display());
+                println!("  generated {}", f.display());
             }
             if opts.git {
                 git_init(&opts.dir);
             }
-            println!("完成：{}", opts.dir.display());
+            println!("done: {}", opts.dir.display());
             println!(
-                "下一步：cd {} && cage check . && cage build . --env dev",
+                "next steps: cd {} && cage check . && cage build . --env dev",
                 opts.dir.display()
             );
             0
@@ -240,8 +240,9 @@ fn parse_source(raw: Option<String>) -> Result<SourceKind, String> {
     let Some(v) = raw else {
         return Ok(SourceKind::Json);
     };
-    SourceKind::parse(&v)
-        .ok_or_else(|| format!("未知配置源类型 {v:?}（可选：excel/csv/json/yaml/sheets/db/http）"))
+    SourceKind::parse(&v).ok_or_else(|| {
+        format!("unknown config source {v:?} (options: excel/csv/json/yaml/sheets/db/http)")
+    })
 }
 
 /// Parse `--envs`, defaulting to the built-in four environments.
@@ -249,7 +250,7 @@ fn parse_envs(raw: Option<String>) -> Result<Envs, String> {
     let Some(v) = raw else {
         return Ok(Envs::Four);
     };
-    Envs::parse(&v).ok_or_else(|| format!("未知环境套 {v:?}（可选：four/none）"))
+    Envs::parse(&v).ok_or_else(|| format!("unknown env set {v:?} (options: four/none)"))
 }
 
 /// Parse `--targets` (comma-separated, aliases allowed), defaulting to
@@ -272,7 +273,7 @@ fn parse_targets(raw: Option<String>) -> Result<Vec<&'static str>, String> {
             }
             None => {
                 return Err(format!(
-                    "未知目标生成器 {part:?}（可选：{}）",
+                    "unknown target generator {part:?} (options: {})",
                     TARGET_CATALOG
                         .iter()
                         .map(|(f, _, _)| *f)
@@ -307,7 +308,7 @@ fn build_options(
     let targets = parse_targets(targets)?;
     if let Some(t) = template {
         if !t.eq_ignore_ascii_case("game") {
-            return Err(format!("未知模板风格 {t:?}（可选：game）"));
+            return Err(format!("unknown template style {t:?} (options: game)"));
         }
     }
     let name = name.unwrap_or_else(|| {

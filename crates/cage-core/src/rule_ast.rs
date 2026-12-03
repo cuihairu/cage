@@ -257,7 +257,7 @@ fn compile_into(
         RuleAst::And { items } => {
             if items.is_empty() {
                 return Err(CompileError::Unsupported {
-                    reason: "AND 组为空".to_string(),
+                    reason: "AND group is empty".to_string(),
                 });
             }
             for (i, item) in items.iter().enumerate() {
@@ -278,7 +278,7 @@ fn compile_into(
             Ok(())
         }
         RuleAst::Unparseable { assert } => Err(CompileError::Unsupported {
-            reason: format!("无法结构化编译表达式：{assert}"),
+            reason: format!("cannot structurally compile the expression: {assert}"),
         }),
     }
 }

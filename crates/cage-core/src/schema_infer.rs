@@ -321,7 +321,7 @@ fn infer_table(
                 field_schema.field_type = FieldType::String;
                 field_schema.enum_values = Some(values);
                 warnings.push(format!(
-                    "表 {name}.{fname}: {} 个不同取值，建议为枚举（enum_values）",
+                    "table {name}.{fname}: {} distinct values, consider an enum (enum_values)",
                     field_schema.enum_values.as_ref().map_or(0, Vec::len)
                 ));
             }
@@ -331,7 +331,7 @@ fn infer_table(
             Kind::NeedsLook => {
                 field_schema.field_type = FieldType::String;
                 warnings.push(format!(
-                    "表 {name}.{fname}: 混型/结构化取值，草稿暂定为 String，请人工核对"
+                    "table {name}.{fname}: mixed/structured values, draft type is String for now, please review manually"
                 ));
             }
         }
@@ -537,7 +537,10 @@ mod tests {
         let inferred = infer_schema(&d, &InferOptions::default()).unwrap();
         let f = &inferred.schema.tables["Odd"].fields["v"];
         assert_eq!(f.field_type, FieldType::String);
-        assert!(inferred.warnings.iter().any(|w| w.contains("混型")));
+        assert!(inferred
+            .warnings
+            .iter()
+            .any(|w| w.contains("mixed/structured")));
     }
 
     #[test]

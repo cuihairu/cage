@@ -23,7 +23,7 @@ pub(crate) fn resolve_root(path: &str) -> Result<PathBuf, String> {
     let root = PathBuf::from(path);
     if !root.is_dir() {
         return Err(format!(
-            "目录不存在：{}（path 应为含 cage.toml 的工程根目录）",
+            "directory not found: {} (path must be the project root containing cage.toml)",
             root.display()
         ));
     }
@@ -37,7 +37,7 @@ pub(crate) fn find_config_file(root: &Path) -> Result<String, String> {
         }
     }
     Err(format!(
-        "{} 下没有 cage.toml / cage.yaml / cage.yml / cage.json",
+        "no cage.toml / cage.yaml / cage.yml / cage.json under {}",
         root.display()
     ))
 }
@@ -114,22 +114,22 @@ pub(crate) fn config_json(root: &Path, config_file: &str, config: &ProjectConfig
 /// matching the convention in the docs (discovery order -> level -> profile -> environment -> source merge -> output).
 pub(crate) fn precedence_chain() -> Vec<Value> {
     [
-        ("config_discovery", "配置文件发现顺序",
-         "同一目录下 cage.toml > cage.yaml > cage.yml > cage.json，取第一个命中的；其余忽略。"),
-        ("validation_level", "校验级别",
-         "--level parse|schema|type|value|table|reference|semantic|gamerule，默认 semantic；逐级向下全跑。"),
-        ("profile", "profile 选择",
-         "--profile client|server|…（默认 client）。表/字段的 targets 决定该 profile 的可见性；空 targets = 全部可见。"),
-        ("environment", "环境覆盖",
-         "--env <已声明环境>。表级 env_overrides 的 key 是合法环境名（未声明的直接报错）；覆盖整条替换该字段约束，类型永不被环境改写。"),
-        ("field_constraints", "字段约束取值",
-         "基础 schema 约束 ← env 覆盖（required/min/max/min_length/max_length/pattern/enum_values…）。无 --env 时用基础约束，并只警告不报错的 lint 环境结构问题。"),
-        ("source_merge", "源合并顺序",
-         "source_roots 按 cage.toml 里的书写顺序装载；同名表后装的覆盖先装的；表名按文件名（CSV/JSON）或根键（YAML）。"),
-        ("output", "产物落盘",
-         "--output-dir 或 cage.toml output_dir（默认 build）；profile.targets 决定生成哪些格式到哪个子目录。"),
-        ("incremental", "增量构建",
-         "cage build --incremental 三层：整体指纹命中跳过 → 表哈希 + 依赖图传播 → target 指纹传播；确定性保证增量与全量字节一致。"),
+        ("config_discovery", "Config file discovery order",
+         "In the same directory, cage.toml > cage.yaml > cage.yml > cage.json; the first hit wins, the rest are ignored."),
+        ("validation_level", "Validation level",
+         "--level parse|schema|type|value|table|reference|semantic|gamerule, default semantic; every lower level runs as well."),
+        ("profile", "Profile selection",
+         "--profile client|server|... (default client). Table/field targets decide visibility under that profile; empty targets = visible everywhere."),
+        ("environment", "Environment overrides",
+         "--env <declared env>. Table-level env_overrides keys must be declared environment names (undeclared ones are rejected); an override replaces the whole field constraint, and the type is never changed by an environment."),
+        ("field_constraints", "Field constraint resolution",
+         "Base schema constraints <- env overrides (required/min/max/min_length/max_length/pattern/enum_values...). Without --env the base constraints apply, and env structure problems are linted as warnings, not errors."),
+        ("source_merge", "Source merge order",
+         "source_roots load in the order written in cage.toml; for same-named tables the later root wins; table names come from the file name (CSV/JSON) or the root key (YAML)."),
+        ("output", "Artifact output",
+         "--output-dir or cage.toml output_dir (default build); profile.targets decide which formats are generated into which subdirectory."),
+        ("incremental", "Incremental build",
+         "cage build --incremental has three layers: whole-fingerprint hit skips everything -> table hashes + dependency-graph propagation -> target fingerprint propagation; determinism guarantees incremental and full builds are byte-identical."),
     ]
         .iter()
         .enumerate()
@@ -265,75 +265,75 @@ pub(crate) fn location_string(d: &Diagnostic) -> String {
 pub(crate) fn suggestion_for(d: &Diagnostic) -> Option<String> {
     let s: &str = match d.code.as_str() {
         // L0 parse
-        parse::E0001 => "源文件语法错误：按 message 指出的位置修文件本身（YAML/JSON 缩进、CSV 列数）。",
-        parse::E0002 => "文件意外截断：补全或恢复文件。",
-        parse::E0003 => "编码问题：把文件转成 UTF-8。",
-        parse::E0004 => "结构不合法：YAML 映射/数组形状与预期不符，按 message 修。",
+        parse::E0001 => "Source file syntax error: fix the file itself at the location the message points to (YAML/JSON indentation, CSV column count).",
+        parse::E0002 => "File unexpectedly truncated: restore or complete the file.",
+        parse::E0003 => "Encoding problem: convert the file to UTF-8.",
+        parse::E0004 => "Invalid structure: the YAML mapping/array shape does not match what was expected; fix it per the message.",
         // L1 schema: missing field / extra field
-        schema_codes::E1001 => "缺字段：给数据补上该字段（或这一列），或在 schema 里给该字段设默认值 default；若字段可缺，把 required 改为 false。",
-        schema_codes::E1002 => "多余字段：schema 没定义它——从数据源删掉这一列/键，或在 schema 里补上定义。",
-        schema_codes::E1003 => "schema 里字段重复定义：删掉重复的那条。",
-        schema_codes::E1004 => "schema 定义非法：检查引用的枚举/规则/谓词是否存在、字段名是否拼对。",
-        schema_codes::E1005 => "schema 文件缺失或不可读：确认 schema_path 指向存在的文件/目录。",
+        schema_codes::E1001 => "Missing field: add the field (or column) to the data, or give the field a default in the schema; if the field may be absent, set required to false.",
+        schema_codes::E1002 => "Extra field: the schema does not define it -- remove the column/key from the data source, or add the definition to the schema.",
+        schema_codes::E1003 => "Field defined twice in the schema: delete the duplicate entry.",
+        schema_codes::E1004 => "Invalid schema definition: check that the referenced enum/rule/predicate exists and that field names are spelled correctly.",
+        schema_codes::E1005 => "Schema file missing or unreadable: make sure schema_path points to an existing file/directory.",
         // L2 type: type mismatch
-        type_val::E1101 => "类型不符：把 schema 里该字段的 kind 改成数据实际类型（CSV 里的整数按 Int32/Int64 声明，不是 UInt），或把数据改成 schema 声明的类型。",
-        type_val::E1102 => "无法转换成目标类型：改 kind 或改数据；Excel 布尔/文本混排最常见。",
-        type_val::E1103 => "数值溢出：换更宽的类型（Int32→Int64）或收紧数据范围。",
-        type_val::E1104 => "枚举变体不合法：在 schema 的枚举定义里补上该值，或改数据。",
+        type_val::E1101 => "Type mismatch: change the field's kind in the schema to the actual data type (integers in CSV are declared as Int32/Int64, not UInt), or change the data to the declared type.",
+        type_val::E1102 => "Cannot convert to the target type: change the kind or the data; mixed boolean/text cells in Excel are the most common cause.",
+        type_val::E1103 => "Numeric overflow: switch to a wider type (Int32->Int64) or tighten the data range.",
+        type_val::E1104 => "Invalid enum variant: add the value to the schema's enum definition, or change the data.",
         // L3 value constraints
-        value_codes::E1201 => "超出范围：把值收回 schema 的 min/max 区间，或按需放宽约束。",
-        value_codes::E1202 => "字符串长度越界：调整数据长度或 min_length/max_length。",
-        value_codes::E1203 => "不匹配正则：改数据或调整 pattern。",
-        value_codes::E1204 => "值不在枚举内：补 enum_values 或改数据。",
-        value_codes::E1205 => "数组长度越界：增删元素或调整 min_items/max_items。",
+        value_codes::E1201 => "Out of range: bring the value back inside the schema's min/max, or relax the constraint as needed.",
+        value_codes::E1202 => "String length out of bounds: adjust the data length or min_length/max_length.",
+        value_codes::E1203 => "Does not match the pattern: change the data or adjust the pattern.",
+        value_codes::E1204 => "Value not in the enum: add it to enum_values or change the data.",
+        value_codes::E1205 => "Array length out of bounds: add/remove elements or adjust min_items/max_items.",
         // L4 table-level
-        table::E1301 => "主键重复：改掉或删掉重复行；主键由 schema 的 primary_key 决定。",
-        table::E1302 => "唯一约束冲突：调整数据或 unique_constraints。",
-        table::E1303 => "被引用的行缺失：补上目标行，或把引用值改成已存在的 id。",
-        table::E1304 => "行顺序违反 order_by：按声明字段排序数据。",
-        table::E1305 => "表为空但需要数据：补数据或放宽该约束。",
+        table::E1301 => "Duplicate primary key: change or remove the duplicate rows; the primary key is defined by the schema's primary_key.",
+        table::E1302 => "Unique constraint conflict: adjust the data or unique_constraints.",
+        table::E1303 => "Referenced row is missing: add the target row, or change the reference value to an existing id.",
+        table::E1304 => "Row order violates order_by: sort the data by the declared fields.",
+        table::E1305 => "Table is empty but requires data: add data or relax the constraint.",
         // L5 references
-        ref_codes::E1401 => "引用目标不存在：确认被引用的表/行存在。表名按源文件名（Item.csv→表 Item）或 YAML 根键。",
-        ref_codes::E1402 => "引用了已删除的实体：改指向有效目标。",
-        ref_codes::E1403 => "循环引用：打破环（A→B→A）。",
-        ref_codes::E1404 => "基数不符：one/optional 要单值（可空用 optional），many 要数组。",
-        ref_codes::E1410 => "引用对象不满足谓词：检查 reference.predicate 引用的字段与写法。",
-        ref_codes::E1411 => "引用对象字段违反约束：修目标行的那个字段。",
+        ref_codes::E1401 => "Reference target does not exist: make sure the referenced table/row exists. Table names follow the source file name (Item.csv -> table Item) or the YAML root key.",
+        ref_codes::E1402 => "Reference to a deleted entity: point it at a valid target.",
+        ref_codes::E1403 => "Circular reference: break the cycle (A->B->A).",
+        ref_codes::E1404 => "Cardinality mismatch: one/optional need a single value (use optional when it can be empty), many needs an array.",
+        ref_codes::E1410 => "Referenced object fails the predicate: check the fields and expression used by reference.predicate.",
+        ref_codes::E1411 => "Referenced object's field violates a constraint: fix that field in the target row.",
         // L6 semantic
-        semantic::E1501 => "断言表达式为假：调整数据或 assert 表达式；只警告可加 warning_only。",
-        semantic::E1502 => "跨字段约束违反：按 message 修相关字段。",
-        semantic::E1503 => "表达式求值错误（如除零）：改数据或表达式。",
+        semantic::E1501 => "Assert expression evaluated to false: adjust the data or the assert expression; add warning_only to downgrade it to a warning.",
+        semantic::E1502 => "Cross-field constraint violated: fix the relevant fields per the message.",
+        semantic::E1503 => "Expression evaluation error (e.g. division by zero): change the data or the expression.",
         // L7 game rules
-        gamerule::E1601 => "自定义校验器报错：看 message 里校验器给的具体原因。",
-        gamerule::E1602 => "校验器未找到：确认插件名与注册表。",
-        gamerule::E1603 => "校验器执行失败（panic/超时）：看校验器实现。",
-        gamerule::E1604 => "技能引用了不允许类别的道具：把 item 改成允许类别的道具，或扩 allowed_categories。",
-        gamerule::E1605 => "跨表引用成环：打破环（A→B→A）或移除该条引用。",
+        gamerule::E1601 => "Custom validator reported an error: see the specific reason the validator gave in the message.",
+        gamerule::E1602 => "Validator not found: check the plugin name and the registry.",
+        gamerule::E1603 => "Validator execution failed (panic/timeout): look at the validator implementation.",
+        gamerule::E1604 => "Skill references an item of a disallowed category: change the item to an allowed category, or widen allowed_categories.",
+        gamerule::E1605 => "Cross-table reference forms a cycle: break the cycle (A->B->A) or remove the reference.",
         // editor exchange
-        editor::E1701 => "编辑器交换格式非法：检查 JSON/YAML 是否能解析成 Schema。",
+        editor::E1701 => "Invalid editor exchange format: check that the JSON/YAML parses into a Schema.",
         // registry
-        registry::E1801 => "registry 发布冲突：换一个版本号重新 publish。",
-        registry::E1802 => "registry 引用解析失败：确认包名/版本存在；source_roots 里的 registry:<包>[@版本] 需要 [registry] path 与 [dependencies] 的版本 pin。",
-        registry::E1803 => "registry 条目账本校验失败：bundle 可能被篡改，重新导出/导入。",
+        registry::E1801 => "Registry publish conflict: pick a different version and publish again.",
+        registry::E1802 => "Failed to resolve a registry reference: make sure the package/version exists; registry:<package>[@version] in source_roots needs the [registry] path and a version pin in [dependencies].",
+        registry::E1803 => "Registry entry checksum verification failed: the bundle may have been tampered with; re-export/re-import.",
         // remote sources
-        remote::E1901 => "远程源抓取失败：检查网络/URL/超时；确有缓存时可容忍（E1906）。",
-        remote::E1902 => "远程源认证失败（401/403）：检查凭证。",
-        remote::E1903 => "远程源响应形状非法：确认首行是表头且返回行集。",
-        remote::E1904 => "远程源凭证缺失：设置 [remote] 里 dsn_env/credential_env 指定的环境变量。",
-        remote::E1905 => "远程源查询非法：只允许单条 SELECT 或已声明的具名查询。",
-        remote::E1906 => "远程源不可达但返回了缓存副本：要强制联网用 --no-cache，要离线容忍保持默认。",
+        remote::E1901 => "Failed to fetch a remote source: check the network/URL/timeout; tolerable when a cache exists (E1906).",
+        remote::E1902 => "Remote source authentication failed (401/403): check the credentials.",
+        remote::E1903 => "Invalid remote source response shape: make sure the first row is a header and a row set is returned.",
+        remote::E1904 => "Remote source credentials missing: set the environment variables named by dsn_env/credential_env in [remote].",
+        remote::E1905 => "Invalid remote source query: only a single SELECT or a declared named query is allowed.",
+        remote::E1906 => "Remote source unreachable but a cached copy was returned: use --no-cache to force a network fetch, or keep the default to tolerate offline mode.",
         // build/generate
-        build::E9001 => "目标生成器不存在：检查 profile.targets 里 format 的拼写。",
-        build::E9002 => "目标生成失败：模板变量不存在时，确认模板里引用的变量都在 schema/数据里；看 message 指出的模板位置。",
-        build::E9003 => "非确定性构建：构建输入含随机因素（时间戳/随机迭代序）。",
-        build::E9004 => "manifest 生成失败：看 message。",
-        build::E9005 => "profile 不存在：用 explain_config 的 profiles 节看可用名字。",
-        build::E9006 => "字段可见性冲突：profile 的 targets 过滤把结构上必需的字段滤掉了——调整表/字段的 targets。",
+        build::E9001 => "Target generator does not exist: check the spelling of format in profile.targets.",
+        build::E9002 => "Target generation failed: when a template variable is missing, make sure every variable the template references exists in the schema/data; see the template location in the message.",
+        build::E9003 => "Non-deterministic build: the build inputs contain randomness (timestamps/random iteration order).",
+        build::E9004 => "Manifest generation failed: see the message.",
+        build::E9005 => "Profile does not exist: see the profiles section of explain_config for the available names.",
+        build::E9006 => "Field visibility conflict: the profile's targets filter removed a structurally required field -- adjust the table/field targets.",
         // internal
-        internal::E9901 => "内部不变量被破坏：这可能是 cage 的 bug，请提 issue 附复现。",
-        internal::E9902 => "读源文件 I/O 错误：检查文件权限与路径。",
-        internal::E9903 => "配置错误：CLI 参数或文件缺失，按 message 修。",
-        internal::E9904 => "插件加载失败：检查插件路径与格式。",
+        internal::E9901 => "Internal invariant broken: this may be a cage bug; please file an issue with a reproduction.",
+        internal::E9902 => "I/O error reading a source file: check the file permissions and path.",
+        internal::E9903 => "Configuration error: a CLI argument or file is missing; fix it per the message.",
+        internal::E9904 => "Plugin failed to load: check the plugin path and format.",
         _ => return None,
     };
     Some(s.to_string())
@@ -345,14 +345,14 @@ pub(crate) fn load_error_json(err: &str, path: &str) -> Value {
     let suggestion = if err.starts_with("unknown environment")
         || err.contains("declares no environments")
     {
-        Some("环境未声明：在某个表的 env_overrides 里声明这个环境（schemas/<表>.yaml 的 env_overrides.<环境>: {<字段>: {…}}），或改用已声明的环境名；list_envs 可查全部已声明环境。".to_string())
+        Some("Environment not declared: declare it in a table's env_overrides (env_overrides.<env>: {<field>: {...}} in schemas/<table>.yaml), or use a declared environment name; list_envs shows every declared environment.".to_string())
     } else if err.starts_with("invalid env_overrides") {
-        Some("env_overrides 结构非法：环境覆盖只接受约束键（required/min/max/min_length/max_length/pattern/enum_values…），不能改类型。".to_string())
+        Some("Invalid env_overrides structure: environment overrides only accept constraint keys (required/min/max/min_length/max_length/pattern/enum_values...); they cannot change the type.".to_string())
     } else if err.contains("path not found")
         || err.contains("no such file")
-        || err.starts_with("目录不存在")
+        || err.starts_with("directory not found")
     {
-        Some("路径不存在：检查 source_roots / schema_path / 工程根目录（path 应为含 cage.toml 的目录）。".to_string())
+        Some("Path does not exist: check source_roots / schema_path / the project root (path must be the directory containing cage.toml).".to_string())
     } else {
         None
     };

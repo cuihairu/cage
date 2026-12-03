@@ -73,7 +73,9 @@ fn check_one(index: usize, ex: &RuleExample, assert_text: &str) -> ExampleCheck 
             expected: ex.expected.clone(),
             actual: "invalid".to_string(),
             ok: false,
-            note: Some(format!("期望结果必须是 {EXPECT_PASS} 或 {EXPECT_VIOLATE}")),
+            note: Some(format!(
+                "expected result must be {EXPECT_PASS} or {EXPECT_VIOLATE}"
+            )),
         };
     }
 
@@ -83,7 +85,9 @@ fn check_one(index: usize, ex: &RuleExample, assert_text: &str) -> ExampleCheck 
             expected: ex.expected.clone(),
             actual: "invalid".to_string(),
             ok: false,
-            note: Some("样例必须是字段名 → 值的 JSON 对象".to_string()),
+            note: Some(
+                "example row must be a JSON object mapping field names to values".to_string(),
+            ),
         };
     };
 
@@ -109,8 +113,8 @@ fn check_one(index: usize, ex: &RuleExample, assert_text: &str) -> ExampleCheck 
         None
     } else {
         Some(match actual {
-            EXPECT_PASS => "样例满足规则（期望违反）".to_string(),
-            _ => "样例违反规则（期望满足）".to_string(),
+            EXPECT_PASS => "example passes the rule (expected violate)".to_string(),
+            _ => "example violates the rule (expected pass)".to_string(),
         })
     };
     ExampleCheck {
@@ -206,7 +210,7 @@ mod tests {
         );
         assert!(!checks[0].ok);
         assert_eq!(checks[0].actual, "violate");
-        assert!(checks[0].note.as_deref().unwrap().contains("期望满足"));
+        assert!(checks[0].note.as_deref().unwrap().contains("expected pass"));
     }
 
     #[test]

@@ -49,7 +49,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
     loop {
         let step = STEPS[i];
         match step {
-            Step::Dir => match ask_line(read, out, "项目目录", ".")? {
+            Step::Dir => match ask_line(read, out, "project dir", ".")? {
                 Ask::Value(v) => dir = PathBuf::from(v),
                 Ask::Back => continue, // nothing before the first question
                 Ask::Eof => return Ok(None),
@@ -60,7 +60,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
                     .and_then(|s| s.to_str())
                     .unwrap_or("cage-project")
                     .to_string();
-                match ask_line(read, out, "项目名", &default)? {
+                match ask_line(read, out, "project name", &default)? {
                     Ask::Value(v) => name = v,
                     Ask::Back => {
                         i = i.saturating_sub(1);
@@ -72,7 +72,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
             Step::Source => match ask_choice(
                 read,
                 out,
-                "配置源类型 [1]excel [2]csv [3]json [4]yaml [5]sheets [6]db [7]http",
+                "config source [1]excel [2]csv [3]json [4]yaml [5]sheets [6]db [7]http",
                 "3",
                 |n| match n {
                     1 => Some(SourceKind::Excel),
@@ -95,7 +95,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
             Step::Envs => match ask_choice(
                 read,
                 out,
-                "环境套 [1]four(dev/test/staging/prod) [2]none",
+                "env set [1]four(dev/test/staging/prod) [2]none",
                 "1",
                 |n| match n {
                     1 => Some(Envs::Four),
@@ -116,10 +116,10 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
                     .map(|(f, _, _)| *f)
                     .collect::<Vec<_>>()
                     .join(", ");
-                writeln!(out, "可用目标生成器：{list}（逗号分隔多选）")?;
+                writeln!(out, "available target generators: {list} (comma-separated)")?;
                 let mut going_back = false;
                 loop {
-                    match ask_line(read, out, "目标生成器", "json,csv")? {
+                    match ask_line(read, out, "target generators", "json,csv")? {
                         Ask::Value(v) => {
                             let mut picked = Vec::new();
                             let mut bad = None;
@@ -138,7 +138,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
                                 }
                             }
                             if let Some(b) = bad {
-                                writeln!(out, "未知目标生成器 {b:?}，请重选。")?;
+                                writeln!(out, "unknown target generator {b:?}, please re-enter.")?;
                                 continue;
                             }
                             targets = if picked.is_empty() {
@@ -160,18 +160,20 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
                     continue;
                 }
             }
-            Step::Template => match ask_choice(read, out, "模板风格 [1]game", "1", |n| match n {
-                1 => Some("game"),
-                _ => None,
-            })? {
-                Ask::Value(_) => {}
-                Ask::Back => {
-                    i = i.saturating_sub(1);
-                    continue;
+            Step::Template => {
+                match ask_choice(read, out, "template style [1]game", "1", |n| match n {
+                    1 => Some("game"),
+                    _ => None,
+                })? {
+                    Ask::Value(_) => {}
+                    Ask::Back => {
+                        i = i.saturating_sub(1);
+                        continue;
+                    }
+                    Ask::Eof => return Ok(None),
                 }
-                Ask::Eof => return Ok(None),
-            },
-            Step::Git => match ask_yn(read, out, "生成后执行 git init？", false)? {
+            }
+            Step::Git => match ask_yn(read, out, "run git init after generating?", false)? {
                 Ask::Value(v) => git = v,
                 Ask::Back => {
                     i = i.saturating_sub(1);
@@ -182,7 +184,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
             Step::Examples => match ask_yn(
                 read,
                 out,
-                "带示例表（schemas/item.yaml + config/Item.*）？",
+                "include example tables (schemas/item.yaml + config/Item.*)?",
                 true,
             )? {
                 Ask::Value(v) => examples = v,
@@ -194,7 +196,7 @@ pub(crate) fn run_dialog<R: BufRead, W: Write>(
             },
             Step::Confirm => {
                 print_plan(out, &dir, &name, source, envs, &targets, git, examples)?;
-                match ask_yn(read, out, "确认生成？", true)? {
+                match ask_yn(read, out, "generate?", true)? {
                     Ask::Value(true) => {
                         return Ok(Some(InitOptions {
                             dir,
@@ -280,12 +282,12 @@ fn ask_choice<R: BufRead, W: Write, T>(
         } else if let Ok(n) = v.parse() {
             n
         } else {
-            writeln!(out, "请输入选项编号。")?;
+            writeln!(out, "please enter an option number.")?;
             continue;
         };
         match resolve(n) {
             Some(t) => return Ok(Ask::Value(t)),
-            None => writeln!(out, "无效选项，请重选。")?,
+            None => writeln!(out, "invalid choice, please re-enter.")?,
         }
     }
 }
@@ -315,7 +317,7 @@ fn ask_yn<R: BufRead, W: Write>(
         match v.as_str() {
             "y" | "yes" | "是" => return Ok(Ask::Value(true)),
             "n" | "no" | "否" => return Ok(Ask::Value(false)),
-            _ => writeln!(out, "请输入 y 或 n。")?,
+            _ => writeln!(out, "please enter y or n.")?,
         }
     }
 }
@@ -333,22 +335,30 @@ pub(crate) fn print_plan<W: Write>(
     examples: bool,
 ) -> std::io::Result<()> {
     writeln!(out)?;
-    writeln!(out, "待生成清单：")?;
-    writeln!(out, "  项目目录   {}", dir.display())?;
-    writeln!(out, "  项目名     {name}")?;
-    writeln!(out, "  配置源     {}", source.label())?;
+    writeln!(out, "Plan:")?;
+    writeln!(out, "  project dir       {}", dir.display())?;
+    writeln!(out, "  project name      {name}")?;
+    writeln!(out, "  config source     {}", source.label())?;
     writeln!(
         out,
-        "  环境套     {}",
+        "  env set           {}",
         match envs {
             Envs::Four => "dev/test/staging/prod",
-            Envs::None => "无（不生成 env_overrides）",
+            Envs::None => "none (no env_overrides generated)",
         }
     )?;
-    writeln!(out, "  目标生成器 {}", targets.join(", "))?;
-    writeln!(out, "  示例表     {}", if examples { "是" } else { "否" })?;
-    writeln!(out, "  git init   {}", if git { "是" } else { "否" })?;
-    writeln!(out, "文件：")?;
+    writeln!(out, "  target generators {}", targets.join(", "))?;
+    writeln!(
+        out,
+        "  example tables    {}",
+        if examples { "yes" } else { "no" }
+    )?;
+    writeln!(
+        out,
+        "  git init          {}",
+        if git { "yes" } else { "no" }
+    )?;
+    writeln!(out, "files:")?;
     writeln!(out, "  {}/cage.toml", dir.display())?;
     if examples {
         writeln!(out, "  {}/schemas/item.yaml", dir.display())?;

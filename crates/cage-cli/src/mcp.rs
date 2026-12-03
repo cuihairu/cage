@@ -30,7 +30,7 @@ pub(crate) struct CageMcpServer;
 #[tool_router]
 impl CageMcpServer {
     #[tool(
-        description = "校验配置工程（cage check 的结构化版）：返回错误码、file:line、原因与可操作建议；改完配置先跑它"
+        description = "Validate the configuration project (the structured version of cage check): returns error codes, file:line locations, reasons and actionable suggestions; run it after every config change"
     )]
     fn check_schema(&self, Parameters(p): Parameters<params::CheckSchema>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -43,7 +43,7 @@ impl CageMcpServer {
     }
 
     #[tool(
-        description = "列出 schema 的全部表：主键、字段、行数、引用与各表声明的环境；先看结构再改数据"
+        description = "List every table in the schema: primary key, fields, row count, references and the environments each table declares; look at the structure before changing data"
     )]
     fn list_tables(&self, Parameters(p): Parameters<params::ListTables>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -54,7 +54,7 @@ impl CageMcpServer {
     }
 
     #[tool(
-        description = "列出表的字段定义：类型、必填、默认值、范围/长度/正则、枚举、引用、profile 可见性与环境覆盖"
+        description = "List a table's field definitions: type, required, default, range/length/pattern, enum, references, profile visibility and environment overrides"
     )]
     fn list_fields(&self, Parameters(p): Parameters<params::ListFields>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -65,7 +65,7 @@ impl CageMcpServer {
     }
 
     #[tool(
-        description = "列出全部已声明环境（--env 合法值）与各表的环境差异（env_overrides）；四套 dev/test/staging/prod 常见于此"
+        description = "List every declared environment (the valid --env values) and each table's environment diff (env_overrides); the usual four dev/test/staging/prod setups appear here"
     )]
     fn list_envs(&self, Parameters(p): Parameters<params::ListEnvs>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -76,7 +76,7 @@ impl CageMcpServer {
     }
 
     #[tool(
-        description = "预演构建（不写盘）：产物清单（路径/大小/格式/所属表）、目标列表与全部哈希；真实构建仍走 cage build"
+        description = "Preview a build (writes nothing): the artifact list (path/size/format/owning table), the target list and every hash; a real build still goes through cage build"
     )]
     fn build_dry_run(&self, Parameters(p): Parameters<params::BuildDryRun>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -89,7 +89,7 @@ impl CageMcpServer {
     }
 
     #[tool(
-        description = "解释 cage.toml 每一节的语义、本项目实际取值，与配置优先级链（发现顺序/级别/profile/环境/源合并顺序）"
+        description = "Explain the meaning of every cage.toml section and this project's actual values, plus the configuration precedence chain (discovery order/level/profile/environment/source merge order)"
     )]
     fn explain_config(&self, Parameters(p): Parameters<params::ExplainConfig>) -> String {
         let path = p.path.as_deref().unwrap_or(".");
@@ -104,7 +104,7 @@ impl CageMcpServer {
 #[allow(clippy::unused_async_trait_impl)]
 #[tool_handler(
     name = "cage",
-    instructions = "Cage 配置编译器的 AI 助手：check_schema 校验并给结构化错误与修复建议；list_tables/list_fields/list_envs 看结构与环境差异；build_dry_run 预演构建产物；explain_config 解释 cage.toml 语义与优先级。工具参数 path 一律是配置工程根目录（含 cage.toml），默认当前目录。"
+    instructions = "AI assistant for the Cage configuration compiler: check_schema validates and returns structured errors with fix suggestions; list_tables/list_fields/list_envs show structure and environment diffs; build_dry_run previews the build artifacts; explain_config explains cage.toml semantics and precedence. The path argument of every tool is always the configuration project root (the directory containing cage.toml), defaulting to the current directory."
 )]
 impl ServerHandler for CageMcpServer {}
 
@@ -117,7 +117,7 @@ pub(crate) fn serve_stdio() -> i32 {
     let runtime = match runtime {
         Ok(rt) => rt,
         Err(e) => {
-            eprintln!("cage mcp: 无法启动运行时：{e}");
+            eprintln!("cage mcp: failed to start the runtime: {e}");
             return 1;
         }
     };
@@ -126,12 +126,12 @@ pub(crate) fn serve_stdio() -> i32 {
             Ok(service) => match service.waiting().await {
                 Ok(_quit) => 0,
                 Err(e) => {
-                    eprintln!("cage mcp: server 结束：{e}");
+                    eprintln!("cage mcp: server exited: {e}");
                     1
                 }
             },
             Err(e) => {
-                eprintln!("cage mcp: 无法在 stdio 上启动 server：{e}");
+                eprintln!("cage mcp: failed to start the server on stdio: {e}");
                 1
             }
         }
@@ -140,24 +140,42 @@ pub(crate) fn serve_stdio() -> i32 {
 
 /// `cage mcp` (without --stdio): print the tool list so humans can preview what is available.
 pub(crate) fn print_tools() -> i32 {
-    println!("cage mcp —— AI 助手（MCP）server，stdio JSON-RPC");
+    println!("cage mcp -- AI assistant (MCP) server, stdio JSON-RPC");
     println!();
-    println!("启动：cage mcp --stdio");
+    println!("Run: cage mcp --stdio");
     println!();
-    println!("工具（{} 个）：", 6);
+    println!("Tools ({}):", 6);
     let tools: [(&str, &str); 6] = [
-        ("check_schema", "校验配置：错误码 + file:line + 原因 + 建议"),
-        ("list_tables", "全部表：主键/字段/行数/引用/环境"),
-        ("list_fields", "字段定义：类型/必填/约束/枚举/引用/可见性"),
-        ("list_envs", "已声明环境与各表 env_overrides 差异"),
-        ("build_dry_run", "构建预演：产物清单与哈希，不写盘"),
-        ("explain_config", "cage.toml 语义与配置优先级链"),
+        (
+            "check_schema",
+            "validate config: error code + file:line + reason + suggestion",
+        ),
+        (
+            "list_tables",
+            "all tables: primary key/fields/rows/references/envs",
+        ),
+        (
+            "list_fields",
+            "field definitions: type/required/constraints/enum/references/visibility",
+        ),
+        (
+            "list_envs",
+            "declared environments and each table's env_overrides diff",
+        ),
+        (
+            "build_dry_run",
+            "build preview: artifact list and hashes, writes nothing",
+        ),
+        (
+            "explain_config",
+            "cage.toml semantics and the config precedence chain",
+        ),
     ];
     for (name, desc) in tools {
         println!("  {name:<16} {desc}");
     }
     println!();
-    println!("MCP 客户端配置片段与说明见 README「AI 助手（MCP）」。");
+    println!("For the MCP client config snippet and walkthrough, see \"AI assistant (MCP)\" in the README.");
     0
 }
 

@@ -119,7 +119,7 @@ fn list_tables_reports_structure_and_envs() {
 fn list_fields_unknown_table_names_alternatives() {
     let err = run_list_fields(example_project().to_str().unwrap(), Some("Nope"), false)
         .expect_err("unknown table");
-    assert!(err.contains("不在 schema 里"), "err: {err}");
+    assert!(err.contains("is not in the schema"), "err: {err}");
     assert!(err.contains("Item"), "alternatives listed: {err}");
     let v =
         run_list_fields(example_project().to_str().unwrap(), Some("Item"), false).expect("loads");
@@ -243,7 +243,7 @@ fn explain_config_carries_actual_values_and_chain() {
     assert!(v["value"].as_array().is_some_and(|a| !a.is_empty()));
     let err = run_explain_config(example_project().to_str().unwrap(), Some("bogus"))
         .expect_err("unknown section");
-    assert!(err.contains("未知 section"));
+    assert!(err.contains("unknown section"));
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn suggestion_table_covers_the_common_families() {
     let cases = [
         (schema_codes::E1001, "required"),
         (type_val::E1101, "kind"),
-        (build::E9002, "模板变量"),
+        (build::E9002, "template variable"),
     ];
     for (code, needle) in cases {
         let d = cage_core::Diagnostic {
@@ -463,9 +463,9 @@ fn load_error_json_recognizes_all_suggestion_families() {
             "invalid env_overrides: type cannot be changed",
             "env_overrides",
         ),
-        ("path not found: config/x.csv", "路径不存在"),
-        ("no such file or directory", "路径不存在"),
-        ("目录不存在：/tmp/nope", "路径不存在"),
+        ("path not found: config/x.csv", "Path does not exist"),
+        ("no such file or directory", "Path does not exist"),
+        ("directory not found: /tmp/nope", "Path does not exist"),
     ];
     for (msg, needle) in cases {
         let v = load_error_json(msg, ".");
@@ -483,7 +483,7 @@ fn build_dry_run_unknown_profile_and_generate_failure() {
     write_min_project(&root);
     let err = run_build_dry_run(root.to_str().unwrap(), "server", None, "semantic", false)
         .expect_err("unknown profile");
-    assert!(err.contains("未知 profile"), "err: {err}");
+    assert!(err.contains("unknown profile"), "err: {err}");
     assert!(err.contains("client"), "alternatives: {err}");
 
     // Unsupported target format → hard error (the Io branch of the

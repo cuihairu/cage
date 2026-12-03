@@ -267,7 +267,7 @@ fn generate_refuses_existing_project() {
     )
     .unwrap();
     let err = generate(&opts).unwrap_err();
-    assert!(err.contains("拒绝覆盖"), "unexpected: {err}");
+    assert!(err.contains("refusing to overwrite"), "unexpected: {err}");
 }
 
 #[test]
@@ -468,7 +468,7 @@ fn print_plan_renders_every_variant() {
     )
     .unwrap();
     let text = String::from_utf8(out).unwrap();
-    assert!(text.contains("待生成清单"));
+    assert!(text.contains("Plan"));
     assert!(text.contains("dev/test/staging/prod"));
     assert!(text.contains("git init"));
 
@@ -496,7 +496,7 @@ fn print_plan_renders_every_variant() {
     )
     .unwrap();
     let text = String::from_utf8(out).unwrap();
-    assert!(text.contains("无（不生成 env_overrides）"));
+    assert!(text.contains("no env_overrides"));
     assert!(!text.contains("schemas/item.yaml"));
 }
 

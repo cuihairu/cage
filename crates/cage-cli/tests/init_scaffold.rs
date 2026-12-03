@@ -86,7 +86,7 @@ fn rerun_refuses_and_preserves_files() {
     let out = run_cage(&["init", dir.to_str().unwrap(), "--name", "demo-again"]);
     assert_code(&out, 1, "second scaffold in the same directory");
     assert!(
-        stderr(&out).contains("拒绝覆盖"),
+        stderr(&out).contains("refusing to overwrite"),
         "stderr: {}",
         stderr(&out)
     );
@@ -243,7 +243,7 @@ fn unknown_flag_values_are_usage_errors() {
     ] {
         let out = run_cage(&["init", dir.to_str().unwrap(), flag, value]);
         assert_code(&out, 2, &format!("init {flag} {value}"));
-        assert!(stderr(&out).contains("用法"), "stderr: {}", stderr(&out));
+        assert!(stderr(&out).contains("usage"), "stderr: {}", stderr(&out));
     }
     // Nothing was scaffolded by the failing attempts.
     assert!(!dir.join("cage.toml").exists());
@@ -275,9 +275,9 @@ fn failed_git_init_warns_and_keeps_the_scaffold() {
     assert_code(&out, 0, "scaffold survives a failing git init");
     assert!(dir.join("cage.toml").is_file(), "files are kept");
     let err = stderr(&out);
-    assert!(err.contains("警告"), "stderr:\n{err}");
+    assert!(err.contains("warning"), "stderr:\n{err}");
     assert!(
-        err.contains("git init 退出码") || err.contains("无法执行"),
+        err.contains("git init exited") || err.contains("cannot run"),
         "the warning names the git failure:\n{err}"
     );
 }
@@ -304,5 +304,5 @@ fn missing_git_binary_warns_and_keeps_the_scaffold() {
     );
     assert!(dir.join("cage.toml").is_file(), "files are kept");
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("无法执行 git init"), "stderr:\n{err}");
+    assert!(err.contains("cannot run git init"), "stderr:\n{err}");
 }

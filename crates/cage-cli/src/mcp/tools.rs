@@ -43,9 +43,9 @@ pub(crate) fn run_check_schema(
         "errors": errors,
         "warnings": warnings,
         "next": if ok {
-            format!("校验通过。构建产物：cage build {} --profile {profile}", root.display())
+            format!("Validation passed. Build the artifacts: cage build {} --profile {profile}", root.display())
         } else {
-            format!("先修上面的错误再构建；重跑校验：cage check {} --env {}", root.display(), env.unwrap_or("<环境>"))
+            format!("Fix the errors above before building; re-run validation: cage check {} --env {}", root.display(), env.unwrap_or("<env>"))
         },
     }))
 }
@@ -91,7 +91,7 @@ pub(crate) fn run_list_fields(
         Some(name) => {
             let t = schema.tables.get(name).ok_or_else(|| {
                 format!(
-                    "表 {name:?} 不在 schema 里（可用：{}）",
+                    "table {name:?} is not in the schema (available: {})",
                     table_names(schema)
                 )
             })?;
@@ -154,10 +154,10 @@ pub(crate) fn run_list_envs(path: &str, no_cache: bool) -> Result<Value, String>
         "tables_with_overrides": tables.len(),
         "tables": Value::Object(tables),
         "how_to_run": {
-            "check": "cage check <path> --env <环境>",
-            "build": "cage build <path> --profile <profile> --env <环境>",
+            "check": "cage check <path> --env <env>",
+            "build": "cage build <path> --profile <profile> --env <env>",
         },
-        "note": "--env 只接受这里列出的已声明环境；未声明的名字会直接报错。环境覆盖整条替换字段约束（不改类型）。",
+        "note": "--env only accepts the declared environments listed here; undeclared names are rejected outright. Environment overrides replace the whole field constraint (the type is never changed).",
     }))
 }
 
@@ -186,14 +186,14 @@ pub(crate) fn run_build_dry_run(
             "env": env,
             "error_count": errors.len(),
             "errors": errors,
-            "next": "校验未通过，构建不会进行；修好错误后重跑 build_dry_run。",
+            "next": "Validation failed; the build will not run. Fix the errors and re-run build_dry_run.",
         }));
     }
     let project = load_project(&root, no_cache)?;
     let project = crate::project_with_env(project, env)?;
     let Some(build_profile) = project.config.profiles.get(profile) else {
         return Err(format!(
-            "未知 profile {profile:?}（可用：{}）",
+            "unknown profile {profile:?} (available: {})",
             project
                 .config
                 .profiles
@@ -225,12 +225,12 @@ pub(crate) fn run_build_dry_run(
                     "env": env,
                     "error_count": errors.len(),
                     "errors": errors,
-                    "next": "目标生成失败；按错误修 schema/模板后重跑。",
+                    "next": "Target generation failed; fix the schema/template per the errors and re-run.",
                 }));
             }
             Err(crate::BuildFailure::Io(msg)) => return Err(msg),
             Err(crate::BuildFailure::UpToDate { .. }) => {
-                return Err("增量跳过路径不会出现在 dry run 里".to_string())
+                return Err("incremental skip paths never appear in a dry run".to_string())
             }
         };
         for (rel_path, content) in items {
@@ -288,7 +288,7 @@ pub(crate) fn run_build_dry_run(
         "build_id": manifest.build_id,
         "table_hashes": manifest.table_hashes,
         "written": false,
-        "next": format!("真实构建（写盘）：cage build {} --profile {profile}", root.display()),
+        "next": format!("real build (writes to disk): cage build {} --profile {profile}", root.display()),
     }))
 }
 
@@ -302,7 +302,7 @@ pub(crate) fn run_explain_config(path: &str, section: Option<&str>) -> Result<Va
         Some(sec) => {
             let key = section_key(sec);
             let value = full.get(&key).cloned().ok_or_else(|| {
-                format!("未知 section {sec:?}（可用：profiles / source_roots / registry / remote / dependencies / output_dir / schema_path / warnings_as_errors / precedence）")
+                format!("unknown section {sec:?} (available: profiles / source_roots / registry / remote / dependencies / output_dir / schema_path / warnings_as_errors / precedence)")
             })?;
             Ok(json!({
                 "path": root.display().to_string(),
