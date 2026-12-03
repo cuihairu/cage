@@ -76,7 +76,9 @@ The collaboration model is **Git, not the server**. Schema files are the source 
   carrying `Origin` must name a loopback origin — violations get 403 (guards
   against DNS rebinding and cross-site writes); request bodies are capped at
   8 MiB (413) with a 30-second wall-clock read budget (408; the vendored
-  tiny_http's connection-level 1s idle timeout bounds a single stalled read),
+  tiny_http fork's connection-level 1s idle timeout bounds a single stalled
+  read — see `vendor/tiny_http/FORKING.md` for the fork's provenance and
+  local deltas),
   an unreadable body gets 400
 - [x] `GET /api/schema`: the editor document of the merged Schema + project facts (project /
   schema_path / profile_names / warnings_as_errors);
