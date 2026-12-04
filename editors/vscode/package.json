@@ -63,5 +63,10 @@
     "@types/vscode": "^1.75.0",
     "@vscode/vsce": "^4.0.0",
     "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
